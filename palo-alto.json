@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-30T09:52:56.009Z",
+  "fetchedAt": "2026-11-30T23:25:50.234Z",
   "timeZone": "America/Los_Angeles",
   "hours": {
     "start": "08:00",
@@ -474,6 +474,11 @@
               "start": "09:00",
               "end": "12:00",
               "status": "unavailable"
+            },
+            {
+              "start": "14:00",
+              "end": "16:00",
+              "status": "unavailable"
             }
           ]
         },
@@ -482,7 +487,7 @@
           "blocks": [
             {
               "start": "09:00",
-              "end": "14:00",
+              "end": "16:00",
               "status": "unavailable"
             }
           ]
@@ -492,7 +497,7 @@
           "blocks": [
             {
               "start": "09:00",
-              "end": "14:00",
+              "end": "16:00",
               "status": "unavailable"
             }
           ]
