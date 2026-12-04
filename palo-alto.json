@@ -1,82 +1,11 @@
 {
-  "fetchedAt": "2026-12-03T16:36:03.112Z",
+  "fetchedAt": "2026-12-04T09:10:28.383Z",
   "timeZone": "America/Los_Angeles",
   "hours": {
     "start": "08:00",
     "end": "22:00"
   },
   "days": [
-    {
-      "date": "2026-12-03",
-      "courts": [
-        {
-          "name": "Cubberley #1",
-          "blocks": [
-            {
-              "start": "16:00",
-              "end": "17:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Cubberley #2",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #3",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #4",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #5",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #6",
-          "blocks": []
-        },
-        {
-          "name": "Mitchell #3",
-          "blocks": []
-        },
-        {
-          "name": "Mitchell #4",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #1",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #2",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #3",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #4",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #7",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #8",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #9",
-          "blocks": []
-        }
-      ]
-    },
     {
       "date": "2026-12-04",
       "courts": [
@@ -485,6 +414,77 @@
         {
           "name": "Cubberley #1",
           "blocks": []
+        },
+        {
+          "name": "Cubberley #2",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #3",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #4",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #5",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #6",
+          "blocks": []
+        },
+        {
+          "name": "Mitchell #3",
+          "blocks": []
+        },
+        {
+          "name": "Mitchell #4",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #1",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #2",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #3",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #4",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #7",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #8",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #9",
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "courts": [
+        {
+          "name": "Cubberley #1",
+          "blocks": [
+            {
+              "start": "16:00",
+              "end": "17:00",
+              "status": "unavailable"
+            }
+          ]
         },
         {
           "name": "Cubberley #2",
