@@ -1,123 +1,11 @@
 {
-  "fetchedAt": "2026-12-06T23:24:04.701Z",
+  "fetchedAt": "2026-12-07T08:14:11.154Z",
   "timeZone": "America/Los_Angeles",
   "hours": {
     "start": "08:00",
     "end": "22:00"
   },
   "days": [
-    {
-      "date": "2026-12-06",
-      "courts": [
-        {
-          "name": "Cubberley #1",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #2",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #3",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #4",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #5",
-          "blocks": []
-        },
-        {
-          "name": "Cubberley #6",
-          "blocks": []
-        },
-        {
-          "name": "Mitchell #3",
-          "blocks": []
-        },
-        {
-          "name": "Mitchell #4",
-          "blocks": []
-        },
-        {
-          "name": "Rinconada #1",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "12:00",
-              "status": "unavailable"
-            },
-            {
-              "start": "14:00",
-              "end": "16:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Rinconada #2",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "16:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Rinconada #3",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "16:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Rinconada #4",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "14:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Rinconada #7",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "12:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Rinconada #8",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "12:00",
-              "status": "unavailable"
-            }
-          ]
-        },
-        {
-          "name": "Rinconada #9",
-          "blocks": [
-            {
-              "start": "09:00",
-              "end": "12:00",
-              "status": "unavailable"
-            }
-          ]
-        }
-      ]
-    },
     {
       "date": "2026-12-07",
       "courts": [
@@ -541,6 +429,113 @@
         {
           "name": "Rinconada #9",
           "blocks": []
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "courts": [
+        {
+          "name": "Cubberley #1",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #2",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #3",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #4",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #5",
+          "blocks": []
+        },
+        {
+          "name": "Cubberley #6",
+          "blocks": []
+        },
+        {
+          "name": "Mitchell #3",
+          "blocks": []
+        },
+        {
+          "name": "Mitchell #4",
+          "blocks": []
+        },
+        {
+          "name": "Rinconada #1",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
+        },
+        {
+          "name": "Rinconada #2",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
+        },
+        {
+          "name": "Rinconada #3",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
+        },
+        {
+          "name": "Rinconada #4",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
+        },
+        {
+          "name": "Rinconada #7",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
+        },
+        {
+          "name": "Rinconada #8",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
+        },
+        {
+          "name": "Rinconada #9",
+          "blocks": [
+            {
+              "start": "09:00",
+              "end": "12:00",
+              "status": "unavailable"
+            }
+          ]
         }
       ]
     }
