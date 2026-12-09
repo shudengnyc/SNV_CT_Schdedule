@@ -266,7 +266,7 @@ date,location,courts_used,bookings,court_hours
 2026-11-23,Ortega Park,1,1,3.00
 2026-11-23,Serra Park,4,7,20.00
 2026-11-23,Washington Park,1,3,3.00
-2026-11-24,Braly Park,1,2,3.25
+2026-11-24,Braly Park,1,3,4.25
 2026-11-24,Encinal Park,1,2,8.50
 2026-11-24,Mango,2,3,4.00
 2026-11-24,Serra Park,2,4,7.25
@@ -296,32 +296,101 @@ date,location,courts_used,bookings,court_hours
 2026-11-28,Mango,6,12,30.00
 2026-11-28,Ortega Park,1,2,2.00
 2026-11-28,Serra Park,1,2,7.00
-2026-11-29,Braly Park,1,2,6.00
-2026-11-29,Fremont High School,5,8,19.00
-2026-11-29,Mango,5,12,29.00
+2026-11-29,Braly Park,1,3,13.50
+2026-11-29,Fremont High School,6,9,20.50
+2026-11-29,Mango,5,13,30.00
 2026-11-29,Ortega Park,1,2,6.50
-2026-11-29,Serra Park,2,2,6.00
-2026-11-30,Braly Park,1,1,5.00
+2026-11-29,Serra Park,2,3,9.00
+2026-11-30,Braly Park,1,2,9.00
 2026-11-30,Encinal Park,1,1,5.00
+2026-11-30,Fairwood Park,1,1,2.17
+2026-11-30,Fremont High School,1,1,3.00
+2026-11-30,Mango,4,4,6.00
 2026-11-30,Ortega Park,1,2,2.50
+2026-11-30,Serra Park,3,6,9.75
 2026-11-30,Washington Park,1,4,4.00
 2026-12-01,Braly Park,1,2,2.00
+2026-12-01,Columbia Park,1,1,1.00
 2026-12-01,Encinal Park,1,1,4.50
+2026-12-01,Fremont High School,2,2,3.00
+2026-12-01,Mango,4,6,9.00
+2026-12-01,Serra Park,2,2,5.50
 2026-12-02,Braly Park,1,1,2.00
 2026-12-02,Columbia Park,1,1,2.00
 2026-12-02,Encinal Park,1,1,4.00
+2026-12-02,Fremont High School,1,1,1.00
+2026-12-02,Mango,2,2,7.00
 2026-12-02,Ortega Park,1,1,4.50
-2026-12-02,Washington Park,1,1,4.00
+2026-12-02,Serra Park,3,4,6.75
+2026-12-02,Washington Park,1,2,8.00
 2026-12-03,Columbia Park,1,1,2.00
 2026-12-03,Encinal Park,1,1,5.00
+2026-12-03,Fremont High School,1,1,2.50
+2026-12-03,Mango,5,8,13.00
 2026-12-03,Ortega Park,1,2,2.00
+2026-12-03,Serra Park,3,3,8.50
 2026-12-03,Washington Park,1,1,1.00
-2026-12-04,Braly Park,1,2,5.25
+2026-12-04,Braly Park,2,3,7.25
+2026-12-04,Fremont High School,3,3,6.00
+2026-12-04,Mango,4,8,14.75
 2026-12-04,Ortega Park,1,1,1.00
+2026-12-04,Serra Park,4,6,16.92
 2026-12-04,Washington Park,1,1,1.00
 2026-12-05,Braly Park,1,1,2.00
-2026-12-05,Columbia Park,1,1,5.50
+2026-12-05,Columbia Park,1,2,11.00
+2026-12-05,Fremont High School,4,4,8.00
+2026-12-05,Mango,5,6,22.00
 2026-12-05,Ortega Park,1,1,3.00
-2026-12-06,Braly Park,1,2,10.75
+2026-12-05,Serra Park,3,5,14.00
+2026-12-06,Braly Park,1,3,16.25
 2026-12-06,Columbia Park,1,3,6.00
+2026-12-06,Fremont High School,3,8,13.25
+2026-12-06,Mango,5,6,20.00
 2026-12-06,Ortega Park,1,1,3.00
+2026-12-06,Serra Park,3,6,12.50
+2026-12-07,Braly Park,1,2,7.00
+2026-12-07,Columbia Park,1,1,4.00
+2026-12-07,Encinal Park,1,1,5.00
+2026-12-07,Mango,3,4,7.00
+2026-12-07,Ortega Park,1,1,1.00
+2026-12-07,Serra Park,3,6,17.50
+2026-12-07,Washington Park,1,2,2.00
+2026-12-08,Braly Park,1,2,4.00
+2026-12-08,Columbia Park,1,1,1.00
+2026-12-08,Encinal Park,1,1,4.50
+2026-12-08,Fairwood Park,1,1,1.00
+2026-12-08,Fremont High School,1,1,1.00
+2026-12-08,Mango,2,2,3.00
+2026-12-08,Serra Park,3,3,6.00
+2026-12-09,Braly Park,1,2,3.25
+2026-12-09,Columbia Park,1,2,3.00
+2026-12-09,Encinal Park,1,1,4.00
+2026-12-09,Fairwood Park,1,1,2.00
+2026-12-09,Mango,2,2,3.00
+2026-12-09,Ortega Park,1,1,2.00
+2026-12-09,Serra Park,4,7,9.50
+2026-12-09,Washington Park,2,2,5.00
+2026-12-10,Braly Park,1,1,1.00
+2026-12-10,Columbia Park,1,1,3.00
+2026-12-10,Encinal Park,1,1,5.00
+2026-12-10,Mango,3,4,6.00
+2026-12-10,Ortega Park,1,1,3.00
+2026-12-10,Serra Park,3,4,11.00
+2026-12-10,Washington Park,1,1,1.00
+2026-12-11,Columbia Park,1,2,3.00
+2026-12-11,Mango,5,11,18.75
+2026-12-11,Ortega Park,1,3,5.50
+2026-12-12,Columbia Park,1,1,4.00
+2026-12-12,Mango,3,4,10.17
+2026-12-12,Ortega Park,1,2,4.50
+2026-12-13,Columbia Park,1,1,1.00
+2026-12-13,Mango,4,5,13.50
+2026-12-13,Ortega Park,1,3,4.50
+2026-12-14,Encinal Park,1,1,5.00
+2026-12-14,Ortega Park,1,1,2.00
+2026-12-15,Encinal Park,1,1,5.50
+2026-12-16,Encinal Park,1,1,4.00
+2026-12-17,Encinal Park,1,1,5.00
+2026-12-17,Ortega Park,1,1,3.00
+2026-12-18,Ortega Park,1,3,5.50
+2026-12-19,Ortega Park,1,2,5.50
