@@ -48,8 +48,8 @@
         padding: 0.75rem 12px 8rem;
       }
       h1 {
-        font-size: 1.25rem;
-        margin: 0.25rem 0 0.75rem;
+        font-size: 1.1rem;
+        margin: 0 0 0.5rem;
       }
     }
 
@@ -67,6 +67,7 @@
       border-radius: 999px;
     }
     .view-toggle button {
+      min-height: 38px;
       padding: 7px 22px;
       background: transparent;
       border: none;
@@ -167,106 +168,13 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    .date-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 1.3rem;
-      font-weight: 600;
-      color: #4f46e5;
-      margin: 1.5rem 0 0.75rem;
-      padding-left: 10px;
-      border-left: 4px solid #6366f1;
-    }
-    .today-chip {
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #15803d;
-      background: #dcfce7;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    @media (max-width: 768px) {
-      .date-title {
-        font-size: 1.05rem;
-        margin: 1rem 0 0.5rem;
-      }
-    }
-
-    /* Collapsible week groups */
-    .week-group {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      margin-bottom: 1rem;
-      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.06);
-      overflow: hidden;
-    }
-    .week-group > summary {
-      list-style: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 14px 18px;
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #4f46e5;
-      user-select: none;
-      transition: background 0.2s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .week-group > summary::-webkit-details-marker { display: none; }
-    .week-group > summary::before {
-      content: "▸";
-      font-size: 0.85rem;
-      color: #94a3b8;
-      transition: transform 0.2s ease;
-    }
-    .week-group[open] > summary::before { transform: rotate(90deg); }
-    .week-group > summary:hover { background: rgba(99, 102, 241, 0.06); }
-    .week-count {
-      margin-left: auto;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #64748b;
-      background: #eef2ff;
-      padding: 2px 10px;
-      border-radius: 999px;
-    }
-    .week-group .date-title:first-of-type { margin-top: 0.5rem; }
-    .week-group > *:not(summary) { margin-left: 18px; margin-right: 18px; }
-    .week-group > .park-list:last-child { margin-bottom: 1.25rem; }
-    /* This Week: highlighted as the primary group */
-    .week-this {
-      background: #ffffff;
-      border-color: #c7d2fe;
-      box-shadow: 0 4px 16px rgba(79, 70, 229, 0.12);
-    }
-    .week-this > summary { font-size: 1.2rem; }
-    .week-this > summary .week-label::after {
-      content: "•";
-      color: #22c55e;
-      margin-left: 8px;
-    }
-    @media (max-width: 768px) {
-      .week-group { border-radius: 12px; }
-      .week-group > summary { font-size: 1rem; padding: 12px 14px; }
-      .week-this > summary { font-size: 1.05rem; }
-      .week-group > *:not(summary) { margin-left: 8px; margin-right: 8px; }
-      .week-group > .park-list:last-child { margin-bottom: 8px; }
-    }
-
     /* Floating copy buttons */
     .buttons-container {
       position: fixed;
       right: max(16px, env(safe-area-inset-right));
       bottom: calc(16px + env(safe-area-inset-bottom));
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
       gap: 10px;
       z-index: 60;
     }
@@ -419,13 +327,6 @@
       html[data-theme="dark"] .day-tabs button { color: #cbd5e1; }
       html[data-theme="dark"] .day-tabs button:hover { background: #2a2d52; }
       html[data-theme="dark"] .day-tabs button.active { background: #6366f1; color: #fff; }
-      html[data-theme="dark"] .date-title { color: #a5b4fc; border-left-color: #818cf8; }
-      html[data-theme="dark"] .today-chip { color: #86efac; background: rgba(34, 197, 94, 0.18); }
-      html[data-theme="dark"] .week-group { background: rgba(26, 27, 46, 0.75); border-color: #2a2d4a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
-      html[data-theme="dark"] .week-group > summary { color: #a5b4fc; }
-      html[data-theme="dark"] .week-group > summary:hover { background: rgba(129, 140, 248, 0.08); }
-      html[data-theme="dark"] .week-count { color: #cbd5e1; background: #2a2d52; }
-      html[data-theme="dark"] .week-this { background: linear-gradient(135deg, #1e2040, #252a55); border-color: #3730a3; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); }
       html[data-theme="dark"] .action-button { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); }
       html[data-theme="dark"] .action-button.secondary { background: #1e2040; color: #c7d2fe; border-color: #3730a3; }
       html[data-theme="dark"] .action-button.secondary:hover { background: #2a2d52; }
@@ -542,8 +443,8 @@
     .filter-chip[aria-pressed="false"] .dot { opacity: 0.3; }
     .update-status {
       display: block;
-      margin: 6px auto 0;
-      padding: 4px 10px;
+      margin: 2px auto 0;
+      padding: 8px 14px;
       background: none;
       border: none;
       border-radius: 999px;
@@ -563,11 +464,12 @@
       align-items: center;
       justify-content: center;
       gap: 14px;
-      margin-bottom: 10px;
+      margin: 4px 0 10px;
     }
+    .date-nav[hidden] { display: none; }
     .date-nav button {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
       background: #fff;
       border: 1px solid #c7d2fe;
       border-radius: 50%;
@@ -610,7 +512,7 @@
     /* Theme switch (Auto / Light / Dark), saved on this device */
     .theme-toggle {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 40px; padding: 0;
+      width: 44px; padding: 0;
       background: rgba(255, 255, 255, 0.6);
       border: 1px solid #c7d2fe; border-radius: 999px;
       color: #4f46e5; cursor: pointer;
@@ -646,6 +548,14 @@
     }
     #city-switch button.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
     @media (max-width: 768px) { #city-switch { padding-inline: 12px; margin-inline: -12px; } }
+    /* Phones: short labels and equal shares so all four cities fit without scrolling */
+    .city-short { display: none; }
+    @media (max-width: 480px) {
+      .city-full { display: none; }
+      .city-short { display: inline; }
+      #city-switch { gap: 6px; margin-bottom: 0.5rem; }
+      #city-switch button { flex: 1 1 auto; padding: 0 6px; font-size: 0.85rem; }
+    }
 
     .day-tabs .day-name { font-size: 0.72rem; letter-spacing: 0.02em; font-weight: 600; color: #64748b; }
     .day-tabs .day-num { font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -699,6 +609,16 @@
     .court-times .time-range { font-size: 0.98rem; font-weight: 500; color: #1f2937; }
     .court-times .time-range.is-now { font-weight: 700; color: #15803d; }
     .court-times .time-range.is-now::before { content: "● "; font-size: 0.6em; vertical-align: 2px; }
+    /* Slots that already ended today stay readable but step back */
+    .court-times .time-range.is-past { font-weight: 400; color: #64748b; text-decoration: line-through; }
+    .park-card.is-done .park-head h3 { color: #64748b; }
+    .ended-chip { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: #64748b; }
+    .action-button.icon-only { width: 48px; padding: 0; justify-content: center; background: #fff; color: #4f46e5; border: 1px solid #c7d2fe; }
+    .action-button.icon-only[hidden] { display: none; }
+    html[data-theme="dark"] .court-times .time-range.is-past { color: #94a3b8; }
+    html[data-theme="dark"] .park-card.is-done .park-head h3 { color: #94a3b8; }
+    html[data-theme="dark"] .ended-chip { color: #94a3b8; }
+    html[data-theme="dark"] .action-button.icon-only { background: #1e2040; color: #c7d2fe; border-color: #3730a3; }
 
     /* Fade behind the floating copy button so it never sits on top of text */
     .bottom-fade {
@@ -733,15 +653,15 @@
   <h1 id="schedule-title">SNV Lifetime Courts Schedule</h1>
   <div id="city-switch" class="view-toggle" role="group" aria-label="City">
     <button type="button" data-city="sunnyvale" class="active" aria-pressed="true">Sunnyvale</button>
-    <button type="button" data-city="mountainView" aria-pressed="false">Mountain View</button>
+    <button type="button" data-city="mountainView" aria-pressed="false"><span class="city-full">Mountain View</span><span class="city-short">Mtn View</span></button>
     <button type="button" data-city="paloAlto" aria-pressed="false">Palo Alto</button>
     <button type="button" data-city="belmont" aria-pressed="false">Belmont</button>
   </div>
 
   <div class="controls">
     <div class="view-toggle">
-      <button id="table-view-btn" class="active" aria-pressed="true">Table</button>
-      <button id="plot-view-btn" aria-pressed="false">Plot</button>
+      <button id="table-view-btn" class="active" aria-pressed="true">List</button>
+      <button id="plot-view-btn" aria-pressed="false">Timeline</button>
     </div>
     <button id="filter-toggle" class="filter-toggle" aria-expanded="false" aria-controls="filter-panel">Parks: All</button>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Theme: Auto" title="Theme: Auto"></button>
@@ -762,13 +682,13 @@
 
   <p id="schedule-note" hidden></p>
   <div id="schedule-warning" role="status" hidden></div>
+  <div id="date-nav" class="date-nav" hidden>
+    <button id="date-prev" type="button" aria-label="Previous date">‹</button>
+    <div id="date-label" class="date-nav-label" aria-live="polite"></div>
+    <button id="date-next" type="button" aria-label="Next date">›</button>
+  </div>
   <div id="table-container"><div class="status-message">Loading schedule…</div></div>
   <div id="plot-container" class="plot-container" style="display:none;">
-    <div id="date-nav" class="date-nav">
-      <button id="date-prev" type="button" aria-label="Previous date">‹</button>
-      <div id="date-label" class="date-nav-label" aria-live="polite"></div>
-      <button id="date-next" type="button" aria-label="Next date">›</button>
-    </div>
     <canvas id="schedule-plot"></canvas>
   </div>
 
@@ -778,6 +698,7 @@
 </div>
   <div class="bottom-fade" aria-hidden="true"></div>
   <div class="buttons-container">
+    <button id="share-button" class="action-button icon-only" type="button" aria-label="Share" title="Share" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
     <button id="copy-button" class="action-button" title="Copy schedule text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span id="copy-label">Copy text</span></button>
   </div>
 <script>
@@ -1547,7 +1468,8 @@ function makeCityState(config) {
 const cityStates = new Map();
 let city;
 let state;
-let view = "table";
+const VIEW_KEY = "tennis-schedule-view";
+let view = storageGet(VIEW_KEY) === "plot" ? "plot" : "table";
 
 function parseDateStr(dateStr) {
   const [month, day, year] = dateStr.split("/").map(Number);
@@ -1881,16 +1803,47 @@ function buildDateTable(rows) {
     byPark.get(group.location).push(group);
   });
 
-  // "Now" only applies to today's date, in Pacific time
+  // "Now" and "ended" only apply to today's date, in Pacific time
   const { today, hour } = pacificNow();
   const isToday = parseDateStr(rows[0].Date).getTime() === today.getTime();
-  const isNow = range => isToday && extractTimeRanges(range).some(r => hour >= r.start && hour < r.end);
+  const rangeState = text => {
+    const parsed = isToday ? extractTimeRanges(text) : [];
+    if (!parsed.length) return "";
+    if (parsed.some(r => hour >= r.start && hour < r.end)) return "now";
+    return parsed.every(r => r.end <= hour) ? "past" : "";
+  };
+
+  // One row per set of courts, so the same courts never repeat with different times
+  const parks = [...byPark.entries()].map(([location, groups]) => {
+    const byCourts = new Map();
+    groups.forEach(group => {
+      const courtText = displayCourts(group.courts);
+      const key = `${courtText}|${group.status}`;
+      if (!byCourts.has(key)) byCourts.set(key, { courtText, status: group.status, first: courtNumber(group.courts[0]) || 0, ranges: [] });
+      const row = byCourts.get(key);
+      sortTimes(group.time).split(", ").filter(Boolean).forEach(text => {
+        if (row.ranges.some(r => r.text === text)) return;
+        row.ranges.push({ text, start: Math.min(...extractTimeRanges(text).map(r => r.start), 99), state: rangeState(text) });
+      });
+    });
+    const courtRows = [...byCourts.values()];
+    const nextStart = ranges => Math.min(...ranges.filter(r => r.state !== "past").map(r => r.start), 199);
+    courtRows.forEach(row => {
+      row.ranges.sort((a, b) => a.start - b.start);
+      row.next = nextStart(row.ranges);
+    });
+    courtRows.sort((a, b) => a.next - b.next || a.first - b.first);
+    const next = Math.min(...courtRows.map(row => row.next));
+    return { location, courtRows, next, done: next === 199 };
+  });
+  // Soonest first; parks whose bookings have all ended today go last
+  parks.sort((a, b) => a.done - b.done || a.next - b.next || a.location.localeCompare(b.location));
 
   const list = document.createElement("div");
   list.className = "park-list";
-  [...byPark.keys()].sort((a, b) => a.localeCompare(b)).forEach(location => {
+  parks.forEach(({ location, courtRows, done }) => {
     const card = document.createElement("section");
-    card.className = "park-card";
+    card.className = done ? "park-card is-done" : "park-card";
     card.setAttribute("aria-label", location);
     const head = document.createElement("div");
     head.className = "park-head";
@@ -1905,34 +1858,31 @@ function buildDateTable(rows) {
     const ul = document.createElement("ul");
     ul.className = "court-rows";
     let anyNow = false;
-    byPark.get(location)
-      .sort((a, b) => courtNumber(a.courts[0]) - courtNumber(b.courts[0]) || a.start - b.start)
-      .forEach(group => {
-        const li = document.createElement("li");
-        li.className = "court-row";
-        const chip = document.createElement("span");
-        const courtText = displayCourts(group.courts);
-        const unspecified = courtText === "N/A";
-        chip.className = unspecified ? "court-chip muted" : "court-chip";
-        chip.textContent = unspecified ? "Any court" : courtText;
-        const times = document.createElement("span");
-        times.className = "court-times";
-        // One time range per line, earliest first
-        sortTimes(group.time).split(", ").forEach(range => {
-          const span = document.createElement("span");
-          span.className = "time-range";
-          if (isNow(range)) { span.classList.add("is-now"); anyNow = true; }
-          span.textContent = group.status === "partially available" ? `${range} (partial)` : range;
-          times.appendChild(span);
-        });
-        li.append(chip, times);
-        ul.appendChild(li);
+    courtRows.forEach(row => {
+      const li = document.createElement("li");
+      li.className = "court-row";
+      const chip = document.createElement("span");
+      const unspecified = row.courtText === "N/A";
+      chip.className = unspecified ? "court-chip muted" : "court-chip";
+      chip.textContent = unspecified ? "Any court" : row.courtText;
+      const times = document.createElement("span");
+      times.className = "court-times";
+      row.ranges.forEach(range => {
+        const span = document.createElement("span");
+        span.className = "time-range";
+        if (range.state === "now") { span.classList.add("is-now"); anyNow = true; }
+        if (range.state === "past") span.classList.add("is-past");
+        span.textContent = row.status === "partially available" ? `${range.text} (partial)` : range.text;
+        times.appendChild(span);
       });
-    if (anyNow) {
-      const now = document.createElement("span");
-      now.className = "now-chip";
-      now.textContent = "Now";
-      head.appendChild(now);
+      li.append(chip, times);
+      ul.appendChild(li);
+    });
+    if (anyNow || done) {
+      const tag = document.createElement("span");
+      tag.className = anyNow ? "now-chip" : "ended-chip";
+      tag.textContent = anyNow ? "Now" : "Ended";
+      head.appendChild(tag);
     }
     card.appendChild(ul);
     list.appendChild(card);
@@ -1954,6 +1904,8 @@ function renderSchedule() {
   warning.className = warnings.length ? "status-message warning" : "";
   warning.textContent = warnings.join(" ");
   document.getElementById("copy-button").disabled = !state.rows.length;
+  document.getElementById("share-button").disabled = !state.rows.length;
+  document.getElementById("date-nav").hidden = !state.rows.length;
 
   if (!state.rows.length) {
     tabs.innerHTML = "";
@@ -1966,24 +1918,12 @@ function renderSchedule() {
     return;
   }
 
-  // Remember which week groups are open so a background refresh doesn't collapse them
-  const openState = new Map();
-  container.querySelectorAll("details.week-group").forEach(d => openState.set(d.dataset.key, d.open));
-  container.innerHTML = "";
   tabs.innerHTML = "";
-
-  // Group the visible rows for display
-  const grouped = {};
-  visibleRows().forEach(row => {
-    if (!grouped[row.Day]) grouped[row.Day] = {};
-    if (!grouped[row.Day][row.Date]) grouped[row.Day][row.Date] = [];
-    grouped[row.Day][row.Date].push(row);
-  });
-
   const today = startOfToday();
   const todayName = expectedDays[today.getDay()];
-  // Tabs come from all rows so hiding parks never removes a day
-  const days = expectedDays.filter(day => state.rows.some(row => row.Day === day));
+  // Tabs start at today and run forward. They come from all rows so hiding parks never removes a day
+  const days = expectedDays.map((_, i) => expectedDays[(today.getDay() + i) % 7])
+    .filter(day => state.rows.some(row => row.Day === day));
 
   for (const day of days) {
     const btn = document.createElement("button");
@@ -1992,71 +1932,45 @@ function renderSchedule() {
     btn.dataset.day = day;
     if (day === todayName) btn.classList.add("today");
     tabs.appendChild(btn);
-
-    const section = document.createElement("div");
-    section.id = `section-${day}`;
-    section.className = "day-section";
-    container.appendChild(section);
-
-    const dates = grouped[day] ? Object.keys(grouped[day]) : [];
-    if (!dates.length) {
-      section.innerHTML = `<div class="status-message">${city.emptyMessage ? "No schedules" : "No bookings"} at the selected parks on ${day}s.</div>`;
-      continue;
-    }
-
-    const buckets = new Map();
-    dates.forEach(date => {
-      const info = weekBucket(parseDateStr(date));
-      if (!buckets.has(info.key)) buckets.set(info.key, { info, dates: [] });
-      buckets.get(info.key).dates.push(date);
-    });
-
-    [...buckets.values()]
-      .sort((a, b) => a.info.order - b.info.order)
-      .forEach(({ info, dates: bucketDates }, index) => {
-        // Future weeks read soonest first; past weeks most recent first
-        bucketDates.sort((a, b) => info.order <= 2
-          ? parseDateStr(a) - parseDateStr(b)
-          : parseDateStr(b) - parseDateStr(a));
-
-        const details = document.createElement("details");
-        details.className = `week-group week-${info.key}`;
-        details.dataset.key = `${day}|${info.key}`;
-        // Open This Week by default, or the first group when there's nothing this week
-        const defaultOpen = info.key === "this" || (index === 0 && !buckets.has("this"));
-        details.open = openState.has(details.dataset.key) ? openState.get(details.dataset.key) : defaultOpen;
-
-        const summary = document.createElement("summary");
-        summary.innerHTML = `<span class="week-label">${info.label}</span><span class="week-count">${bucketDates.length === 1 ? "1 day" : `${bucketDates.length} days`}</span>`;
-        details.appendChild(summary);
-
-        bucketDates.forEach(date => {
-          const dateTitle = document.createElement("div");
-          dateTitle.className = "date-title";
-          dateTitle.textContent = date;
-          if (parseDateStr(date).getTime() === today.getTime()) {
-            const chip = document.createElement("span");
-            chip.className = "today-chip";
-            chip.textContent = "Today";
-            dateTitle.appendChild(chip);
-          }
-          details.appendChild(dateTitle);
-          details.appendChild(buildDateTable(grouped[day][date]));
-        });
-        section.appendChild(details);
-      });
   }
 
   if (!days.includes(state.day)) state.day = days.includes(todayName) ? todayName : days[0];
-  updateDayNumbers();
   setView(view);
   showDay(state.day);
+}
+
+// The list shows one date at a time: the one the selected weekday tab points at
+let lastTableKey = "";
+function renderTable(day, date) {
+  const section = document.createElement("div");
+  section.className = "day-section active";
+  // Only animate when the day or date changes, not on background refreshes
+  const key = `${city.title}|${day}|${date}`;
+  if (key === lastTableKey) section.style.animation = "none";
+  lastTableKey = key;
+  const rows = date ? visibleRowsForDate(day, date) : [];
+  if (rows.length) section.appendChild(buildDateTable(rows));
+  else section.innerHTML = `<div class="status-message">${city.emptyMessage ? "No schedules" : "No bookings"} at the selected parks on ${escapeHtml(day)} ${escapeHtml(shortDate(date))}.</div>`;
+  document.getElementById("table-container").replaceChildren(section);
+}
+
+function renderDay() {
+  const day = state.day;
+  const date = day ? selectedDate(day) : "";
+  updateDayNumbers();
+  updateCopyLabel();
+  if (!date) return;
+  renderDateNav(day, date);
+  renderTable(day, date);
+  if (view === "plot") createPlot();
 }
 
 // Each weekday tab shows the date it currently points at (today or the next one)
 function updateDayNumbers() {
   document.querySelectorAll("#tab-buttons button").forEach(btn => {
     const date = selectedDate(btn.dataset.day);
+    const isToday = date && parseDateStr(date).getTime() === startOfToday().getTime();
+    btn.querySelector(".day-name").textContent = isToday ? "Today" : btn.dataset.day.substring(0, 3);
     btn.querySelector(".day-num").textContent = date ? shortDate(date) : "";
     btn.setAttribute("aria-label", date ? `${btn.dataset.day} ${shortDate(date)}` : btn.dataset.day);
   });
@@ -2064,10 +1978,8 @@ function updateDayNumbers() {
 
 function showDay(day) {
   state.day = day;
-  document.querySelectorAll(".day-section").forEach(sec => sec.classList.toggle("active", sec.id === `section-${day}`));
   document.querySelectorAll("#tab-buttons button").forEach(btn => btn.classList.toggle("active", btn.dataset.day === day));
-  updateCopyLabel();
-  if (view === "plot") createPlot();
+  renderDay();
 }
 
 function setView(nextView) {
@@ -2108,9 +2020,7 @@ function stepDate(delta) {
   const next = dates[dates.indexOf(selectedDate(state.day)) + delta];
   if (!next) return;
   state.selectedDates[state.day] = next;
-  updateCopyLabel();
-  updateDayNumbers();
-  createPlot();
+  renderDay();
 }
 
 function updateCopyLabel() {
@@ -2118,7 +2028,7 @@ function updateCopyLabel() {
   const isPlot = view === "plot" && state.rows.length > 0;
   const what = isPlot ? "image" : "text";
   document.getElementById("copy-label").textContent = date ? `Copy ${what} ${shortDate(date)}` : `Copy ${what}`;
-  document.getElementById("copy-button").title = isPlot ? "Copy plot image" : "Copy schedule text";
+  document.getElementById("copy-button").title = isPlot ? "Copy timeline image" : "Copy schedule text";
 }
 
 function renderDateNav(day, date) {
@@ -2143,7 +2053,7 @@ function buildCourtRows(day, date) {
     if (!courts.has(courtId)) {
       const label = city.emptyMessage
         ? `${location.replace(/ Park$/, "")} · Ct ${courtNumber(court)}${court.includes("Pickleball") ? "*" : ""}`
-        : `${location} - ${court}`;
+        : court === "N/A" ? location : `${location} - ${court}`;
       courts.set(courtId, { id: courtId, location, court, label, timeRanges: [] });
     }
     const timeRanges = extractTimeRanges(time);
@@ -2411,12 +2321,11 @@ function createPlot() {
   const compact = window.innerWidth <= 768;
   const inset = compact ? 16 : 30; // matches .plot-container padding
   const rect = plotContainer.getBoundingClientRect();
-  const navHeight = document.getElementById('date-nav').offsetHeight + 10;
   const { today, hour } = pacificNow();
   const isToday = parseDateStr(date).getTime() === today.getTime();
   drawSchedulePlot(document.getElementById('schedule-plot'), buildCourtRows(day, date), {
     width: rect.width - inset,
-    fitHeight: rect.height - inset - navHeight,
+    fitHeight: rect.height - inset,
     compact,
     pixelRatio: window.devicePixelRatio || 1,
     theme: currentTheme(),
@@ -2436,7 +2345,7 @@ function renderFilter() {
     btn.className = "filter-chip";
     btn.setAttribute("aria-pressed", String(!state.hidden.has(loc)));
     btn.style.setProperty("--dot", locationColor(loc));
-    btn.innerHTML = `<span class="dot"></span>${escapeHtml(abbreviateLocation(loc))}`;
+    btn.innerHTML = `<span class="dot"></span>${escapeHtml(loc)}`;
     btn.addEventListener("click", () => {
       if (state.hidden.has(loc)) state.hidden.delete(loc); else state.hidden.add(loc);
       applyFilterChange();
@@ -2605,7 +2514,7 @@ async function copyPlotToClipboard() {
   if (!date) return;
 
   const plotToast = document.getElementById("plot-toast");
-  plotToast.textContent = "Copying plot...";
+  plotToast.textContent = "Copying image…";
   showToast(plotToast, 10000);
 
   const blobPromise = renderExportPlotBlob(day, date);
@@ -2617,7 +2526,7 @@ async function copyPlotToClipboard() {
   if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
-      plotToast.textContent = `Plot ${shortDate(date)} copied ✅`;
+      plotToast.textContent = `Image ${shortDate(date)} copied ✅`;
       showToast(plotToast, 1500);
       return;
     } catch (err) {
@@ -2628,7 +2537,7 @@ async function copyPlotToClipboard() {
   // Fallback: download the PNG (also the only option on Firefox and some Android browsers)
   try {
     downloadBlob(await blobPromise, filename);
-    plotToast.textContent = "Clipboard unavailable, plot downloaded 📥";
+    plotToast.textContent = "Clipboard unavailable, image downloaded 📥";
     showToast(plotToast, 2500);
   } catch (err) {
     console.error('Plot export failed:', err);
@@ -2672,8 +2581,8 @@ document.getElementById("tab-buttons").addEventListener("click", event => {
   if (window.scrollY > barTop) window.scrollTo({ top: barTop });
 });
 
-document.getElementById("table-view-btn").addEventListener("click", () => setView("table"));
-document.getElementById("plot-view-btn").addEventListener("click", () => setView("plot"));
+document.getElementById("table-view-btn").addEventListener("click", () => { setView("table"); storageSet(VIEW_KEY, "table"); });
+document.getElementById("plot-view-btn").addEventListener("click", () => { setView("plot"); storageSet(VIEW_KEY, "plot"); });
 document.getElementById("date-prev").addEventListener("click", () => stepDate(-1));
 document.getElementById("date-next").addEventListener("click", () => stepDate(1));
 // Copies whatever is on screen: the text in Table view, the image in Plot view
@@ -2682,6 +2591,41 @@ document.getElementById("copy-button").addEventListener("click", () => {
   else copyScheduleText();
 });
 document.getElementById("update-status").addEventListener("click", refresh);
+
+// Share sheet on phones (straight to Messages, WeChat, …); Copy stays as it was
+async function shareCurrent() {
+  const day = state.day;
+  const date = day ? selectedDate(day) : "";
+  if (!date) return;
+  const toast = document.getElementById("copy-toast");
+  try {
+    if (view === "plot" && state.rows.length > 0) {
+      const blob = await renderExportPlotBlob(day, date);
+      const file = new File([blob], "schedule.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return;
+      }
+    }
+    const text = buildCopyText(day, date);
+    if (!text) {
+      toast.textContent = "Nothing to share for this date";
+      showToast(toast, 2000);
+      return;
+    }
+    await navigator.share({ text });
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    console.warn("Share failed:", err);
+    toast.textContent = "Share unavailable, use Copy";
+    showToast(toast, 2000);
+  }
+}
+if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
+  const shareButton = document.getElementById("share-button");
+  shareButton.hidden = false;
+  shareButton.addEventListener("click", shareCurrent);
+}
 
 document.getElementById("filter-toggle").addEventListener("click", () => {
   const panel = document.getElementById("filter-panel");
@@ -2731,7 +2675,7 @@ setInterval(() => {
   if (state.rows.length && startOfToday().getTime() !== state.renderedFor) {
     renderSchedule();
     if (city.emptyMessage) refresh();
-  } else if (view === "plot") createPlot();
+  } else if (state.rows.length && state.day) renderDay();
   renderStatus();
 }, 60000);
 
