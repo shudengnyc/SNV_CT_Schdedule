@@ -109,13 +109,15 @@
     .link-button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-weight: 600; color: var(--link); }
 
     /* Parks */
-    .group-head { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 20px 8px; border-bottom: 1px solid var(--line); }
+    .group-head { display: flex; align-items: baseline; justify-content: space-between; padding: 22px 20px 8px; border-bottom: 1px solid var(--line); }
+    section:first-child > .group-head { padding-top: 14px; }
     .group-head h2 { margin: 0; font-size: 0.94rem; font-weight: 650; }
     .group-head span { font-size: 0.875rem; color: var(--muted); }
     .free { color: var(--free); }
     .park { padding: 8px 20px 16px; border-bottom: 1px solid var(--line); }
     .park-head { display: flex; align-items: center; margin-right: -12px; }
     .park-name { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.015em; }
+    .is-done .park-name { color: var(--muted); }
     .park-none { margin: 0; font-size: 1.06rem; font-weight: 550; }
     .star-button { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
     .star-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
@@ -126,6 +128,17 @@
     .compact .park-name { font-size: 1rem; font-weight: 600; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .compact .star-button { margin-left: -10px; }
+
+    /* Tap feedback */
+    .park-name:active, .link-button:active, #city-button:active, .action:active, .icon-button:active, .star-button:active { opacity: 0.55; }
+    @media (hover: hover) {
+      .icon-button:not(:disabled):hover, .star-button:hover, .dates button:not([aria-pressed="true"]):hover { background: var(--track); }
+      .park-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    }
+    @media (max-width: 359px) {
+      .switches { gap: 6px; padding-inline: 12px; }
+      .seg button { font-size: 0.82rem; }
+    }
 
     /* Text view */
     .lines { display: flex; flex-direction: column; gap: 7px; margin: 0; }
@@ -1543,7 +1556,9 @@ function renderDay() {
     const body = courts.length ? (chart ? chartHtml(courts, scale, nowHour) : textHtml(courts, nowHour))
       : park.missing ? `<p class="park-none is-past">${park.missing}</p>`
       : `<p class="park-none free">${none} ${spanLabel(span)}</p>`;
-    return `<article class="park" aria-label="${escapeHtml(park.location)}"><div class="park-head">${parkHeadHtml(park.location)}</div>${body}</article>`;
+    // Today, once everything at a park has finished, its name steps back too
+    const done = courts.length > 0 && courts.every(court => court.slots.every(slot => slotClass(slot, nowHour) === "is-past"));
+    return `<article class="park${done ? " is-done" : ""}" aria-label="${escapeHtml(park.location)}"><div class="park-head">${parkHeadHtml(park.location)}</div>${body}</article>`;
   };
   const section = (title, list, { compact = false, cls = "" } = {}) => !list.length ? "" :
     `<section><div class="group-head"><h2 class="${cls}">${title}</h2><span>${list.length} ${list.length === 1 ? "park" : "parks"}</span></div>${compact
@@ -1551,8 +1566,8 @@ function renderDay() {
       : `<div class="parks">${list.map(fullHtml).join("")}</div>`}</section>`;
   const rest = items.filter(({ park }) => !park.starred);
   const html = section("Starred", items.filter(({ park }) => park.starred))
-    + section(none, rest.filter(({ park, courts }) => !courts.length && !park.missing), { compact: true, cls: "free" })
     + section(some, rest.filter(({ courts }) => courts.length))
+    + section(none, rest.filter(({ park, courts }) => !courts.length && !park.missing), { compact: true, cls: "free" })
     + section("No schedule data", rest.filter(({ park, courts }) => !courts.length && park.missing), { compact: true });
 
   // A background refresh must not drop keyboard focus
