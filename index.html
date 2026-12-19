@@ -8,8 +8,8 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1022" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F7F8FB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1020" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-title" content="SNV Courts">
   <script>
     (function () {
@@ -22,643 +22,219 @@
   </script>
 <style>
     * { box-sizing: border-box; }
+    :root {
+      --bg: #F7F8FB; --sheet: #FFFFFF; --track: #E9ECF4; --raised: #FFFFFF; --line: #DFE3ED;
+      --text: #171A33; --muted: #565F78; --accent: #4F46E5; --link: #4F46E5;
+      --block: #BCC2E6; --past-block: #CDD2E3; --past-ink: #474F66;
+      --now: #F0920F; --now-ink: #1B1204; --now-text: #9A4A06;
+      --free: #0B6B60; --star: #C26A04; --grid: #C3C9DA; --half: #D9DDE8;
+    }
+    html[data-theme="dark"] {
+      --bg: #0E1020; --sheet: #1A1D33; --track: #22263F; --raised: #3A3F66; --line: #262A45;
+      --text: #EEF0FA; --muted: #A3ABC6; --accent: #5558E8; --link: #A9ABFF;
+      --block: #4B5288; --past-block: #383D61; --past-ink: #B4BBD4;
+      --now: #F59E0B; --now-ink: #1B1204; --now-text: #FBBF4D;
+      --free: #6FD8C4; --star: #FBBF24; --grid: #383D5E; --half: #292D48;
+    }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       margin: 0;
-      padding: 1.5rem 2rem 8rem;
       min-height: 100vh;
-      background: #f5f6fa;
-      color: #1f2937;
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
       -webkit-text-size-adjust: 100%;
     }
-    .page {
-      max-width: 880px;
-      margin: 0 auto;
+    button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    .page { max-width: 880px; margin: 0 auto; }
+
+    /* Title doubles as the city switch */
+    .topbar { display: flex; align-items: center; padding: 14px 8px 0 20px; }
+    .topbar > div { flex: 1; min-width: 0; }
+    h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em; }
+    #city-button {
+      display: inline-flex; align-items: center; gap: 4px;
+      min-height: 32px; padding: 0; border: 0; background: none; font-weight: 700; letter-spacing: inherit;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     }
-    h1 {
-      font-size: 1.6rem;
-      margin: 0;
-      color: #1e1b4b;
-      letter-spacing: -0.01em;
+    .update-status { padding: 2px 0 8px; border: 0; background: none; font-size: 0.82rem; color: var(--muted); }
+    .update-status:disabled { cursor: default; }
+    .update-status.offline { color: var(--now-text); }
+    .icon-button {
+      position: relative; flex: none; display: flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none;
     }
-    /* Mobile-friendly styles */
-    @media (max-width: 768px) {
-      body {
-        padding: 0.75rem 12px 8rem;
-      }
-      h1 {
-        font-size: 1.2rem;
-      }
+    .icon-button:disabled { opacity: 0.4; cursor: default; }
+    .icon-button.has-filter::after {
+      content: ""; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--now);
+    }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Dates, view switches and the hour ruler stay on screen while the list scrolls */
+    .sticky { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+    .date-bar { display: flex; align-items: center; padding: 6px 14px 0; }
+    .dates { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+    .dates::-webkit-scrollbar { display: none; }
+    .dates button {
+      flex: 0 0 calc(100% / 7); height: 56px; padding: 0; scroll-snap-align: start;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      border: 0; border-radius: 14px; background: none;
+    }
+    .dates button:focus-visible { outline-offset: -2px; }
+    .dates .name { font-size: 0.75rem; font-weight: 600; }
+    .dates .num { font-size: 1.12rem; font-weight: 700; }
+    .dates .is-past { color: var(--muted); }
+    .dates [aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .date-step { display: none; }
+    @media (hover: hover) and (min-width: 700px) { .date-step { display: flex; } }
+    .switches { display: flex; gap: 8px; padding: 12px 20px 14px; }
+    .switches .seg { flex: 1; max-width: 260px; }
+    .seg { display: flex; gap: 3px; padding: 3px; border-radius: 14px; background: var(--track); }
+    .seg button {
+      flex: 1; min-height: 44px; padding: 0; border: 0; border-radius: 11px; background: none;
+      font-size: 0.94rem; font-weight: 600; white-space: nowrap;
+    }
+    .seg [aria-pressed="true"] { background: var(--raised); }
+    .ruler { position: relative; height: 28px; margin: 0 20px 0 56px; font-size: 0.875rem; font-weight: 600; }
+    .ruler i { position: absolute; bottom: 0; width: 1.5px; height: 5px; background: var(--muted); }
+    .ruler i.big { height: 9px; }
+    .ruler span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+    .notice { margin: 14px 20px 0; padding: 14px 16px; border-radius: 14px; background: var(--track); font-size: 0.95rem; line-height: 1.45; }
+    .notice.warning { color: var(--now-text); }
+    .filter-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 20px 0; font-size: 0.9rem; color: var(--muted); }
+    .link-button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-weight: 600; color: var(--link); }
+
+    /* Parks */
+    .group-head { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 20px 8px; border-bottom: 1px solid var(--line); }
+    .group-head h2 { margin: 0; font-size: 0.94rem; font-weight: 650; }
+    .group-head span { font-size: 0.875rem; color: var(--muted); }
+    .free { color: var(--free); }
+    .park { padding: 8px 20px 16px; border-bottom: 1px solid var(--line); }
+    .park-head { display: flex; align-items: center; margin-right: -12px; }
+    .park-name { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.015em; }
+    .park-none { margin: 0; font-size: 1.06rem; font-weight: 550; }
+    .star-button { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+    .star-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+    .star-button[aria-pressed="true"] { color: var(--star); }
+    .star-button[aria-pressed="true"] svg { fill: currentColor; }
+    .compact { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 50%), 1fr)); column-gap: 4px; padding: 4px 8px 4px 20px; border-bottom: 1px solid var(--line); }
+    .compact > div { display: flex; align-items: center; min-width: 0; }
+    .compact .park-name { font-size: 1rem; font-weight: 600; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .compact .star-button { margin-left: -10px; }
+
+    /* Text view */
+    .lines { display: flex; flex-direction: column; gap: 7px; margin: 0; }
+    .line { display: flex; gap: 12px; font-size: 1.06rem; line-height: 1.35; }
+    .line dt { flex: none; min-width: 80px; color: var(--muted); }
+    .line dd { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; font-weight: 600; }
+    .line dd span { white-space: nowrap; }
+    .is-now { color: var(--now-text); }
+    .is-past { color: var(--muted); }
+    @media (min-width: 800px) {
+      .text-view .parks { display: grid; grid-template-columns: 1fr 1fr; }
     }
 
-    #city-switch { margin-bottom: 0.75rem; }
-    #schedule-note { text-align: center; font-size: 0.8rem; margin: 0.75rem 0 0; color: #5b6478; }
+    /* Chart view */
+    .lanes { display: flex; flex-direction: column; gap: 4px; }
+    .lane-row { display: flex; align-items: center; }
+    .lane-row.listed { align-items: flex-start; }
+    .lane-name { flex: none; width: 36px; font-size: 0.81rem; line-height: 1.2; font-weight: 600; color: var(--muted); }
+    .lane-body { flex: 1; min-width: 0; }
+    .lane {
+      position: relative; height: 30px; border-radius: 6px; overflow: hidden;
+      background:
+        repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px var(--big)),
+        repeating-linear-gradient(to right, var(--half) 0 1px, transparent 1px var(--small)),
+        var(--track);
+    }
+    .listed .lane { height: 12px; border-radius: 4px; }
+    .bar {
+      position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+      border-radius: 6px; background: var(--block); font-size: 0.875rem; line-height: 1.1; font-weight: 700;
+      letter-spacing: -0.01em; text-align: center; white-space: pre;
+    }
+    .bar.two { font-size: 0.7rem; }
+    .bar.is-now { background: var(--now); color: var(--now-ink); }
+    .bar.is-past { background: var(--past-block); color: var(--past-ink); }
+    .bar.partial { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--block); }
+    .bar.hint { background: none; font-size: 0.81rem; color: var(--muted); }
+    .lane-times { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 4px 0 6px; font-size: 0.94rem; line-height: 1.35; font-weight: 650; }
+    .lane-times span { white-space: nowrap; }
 
-    /* Table / Plot switch */
-    .view-toggle {
-      display: flex;
-      width: fit-content;
-      margin: 0 auto;
-      padding: 3px;
-      background: #e9ecf4;
-      border: 1px solid #dde1ec;
-      border-radius: 999px;
-    }
-    .view-toggle button {
-      min-height: 38px;
-      padding: 7px 22px;
-      background: transparent;
-      border: none;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #4f46e5;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .view-toggle button.active {
-      background: #fff;
-      color: #1e1b4b;
-      box-shadow: 0 1px 3px rgba(30, 27, 75, 0.16);
-    }
+    .foot { padding: 16px 20px 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+    .foot p { margin: 0 0 4px; }
+    .foot a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.94rem; font-weight: 600; color: var(--link); }
 
-    /* Day picker: always visible, sticks to the top while scrolling */
-    /* Bleeds into the body padding so rows scrolling underneath are hidden edge to edge */
-    .day-bar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      margin: 0 -2rem 0.25rem;
-      padding: 10px 2rem;
-      background: rgba(245, 246, 250, 0.9);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
+    /* Panels: bottom sheet on phones, centred box on wider screens */
+    dialog {
+      width: 100%; max-width: 100%; max-height: 90vh; margin: auto 0 0; padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+      border: 0; border-radius: 22px 22px 0 0; background: var(--sheet); color: var(--text); overscroll-behavior: contain;
     }
-    .day-tabs {
-      display: flex;
-      gap: 4px;
-      margin: 0;
-      padding: 4px;
-      background: rgba(255, 255, 255, 0.88);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
-      border: 1px solid #e0e7ff;
-      border-radius: 14px;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.12);
+    dialog::backdrop { background: rgba(6, 8, 20, 0.62); }
+    dialog[open] { display: flex; flex-direction: column; gap: 16px; animation: rise 0.2s ease-out; }
+    @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+    @media (min-width: 700px) {
+      dialog { width: 440px; margin: auto; padding-bottom: 24px; border-radius: 22px; }
     }
-    .day-tabs:empty { display: none; }
-    .day-tabs button {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1px;
-      flex: 1 1 0;
-      min-width: 0;
-      padding: 7px 0 11px;
-      background: transparent;
-      border: none;
-      border-radius: 10px;
-      font: inherit;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #475569;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-      -webkit-tap-highlight-color: transparent;
+    .sheet-head { display: flex; align-items: center; margin-right: -12px; }
+    .sheet-head > div { flex: 1; min-width: 0; }
+    .sheet-head h2 { margin: 0; font-size: 1.375rem; letter-spacing: -0.02em; }
+    .sheet-head p { margin: 3px 0 0; font-size: 0.94rem; color: var(--muted); }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field > span, .field-head > span { font-size: 0.94rem; color: var(--muted); }
+    .field-head { display: flex; align-items: center; gap: 12px; }
+    .field-head > span { flex: 1; }
+    .options { display: flex; flex-direction: column; }
+    .options button {
+      display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0;
+      border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-size: 1.06rem; font-weight: 600;
     }
-    .day-tabs button:hover { background: #eef2ff; }
-    .day-tabs button.active {
-      background: #4f46e5;
-      color: #fff;
-      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+    .options .icon { color: var(--link); visibility: hidden; }
+    .options [aria-pressed="true"] .icon { visibility: visible; }
+    .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .chips label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.97rem; line-height: 1.2; cursor: pointer; }
+    .chips input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+    .detail { margin: 0; }
+    .detail > div { display: flex; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 1rem; }
+    .detail dt { flex: none; width: 96px; font-weight: 650; }
+    .detail dd { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+    .preview {
+      height: min(380px, 42vh); overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+      padding: 16px 18px; font-size: 1rem; line-height: 1.5; white-space: pre-line;
     }
-    /* Green dot marks today */
-    .day-tabs button.today::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      bottom: 3px;
-      width: 5px;
-      height: 5px;
-      margin-left: -2.5px;
-      border-radius: 50%;
-      background: #22c55e;
+    .preview.image { padding: 8px; background: #fff; }
+    .preview img { display: block; width: 100%; }
+    .actions { display: flex; gap: 10px; }
+    .action {
+      flex: 1; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px;
+      border: 0; border-radius: 14px; background: var(--track); color: var(--text); font-size: 1rem; font-weight: 650; text-decoration: none;
     }
-    @media (max-width: 768px) {
-      .day-bar { margin: 0 -12px 0.25rem; padding: 8px 12px; }
-      .day-tabs button {
-        padding: 6px 0 10px;
-        font-size: 0.85rem;
-      }
-    }
+    .action.primary { background: var(--accent); color: #fff; }
 
-    .day-section {
-      display: none;
-      animation: fadeSlide 0.18s ease-out;
+    .toast {
+      position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 100;
+      width: max-content; max-width: calc(100vw - 40px); padding: 13px 18px; border-radius: 14px; background: var(--text); color: var(--bg);
+      font-size: 0.94rem; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.2s;
     }
-    .day-section.active {
-      display: block;
-    }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-    }
-
-    /* Floating copy buttons */
-    .buttons-container {
-      position: fixed;
-      right: max(16px, env(safe-area-inset-right));
-      bottom: calc(16px + env(safe-area-inset-bottom));
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 60;
-    }
-    .action-button {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 48px;
-      padding: 0 20px;
-      background: #4f46e5;
-      color: white;
-      border: none;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
-      transition: transform 0.15s ease, background 0.15s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .action-button:hover { background: #4338ca; }
-    .action-button:active { transform: scale(0.96); }
-    .action-button.secondary {
-      background: white;
-      color: #4f46e5;
-      border: 1px solid #dde1ec;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
-    }
-    .action-button.secondary:hover { background: #eef2ff; }
-
-    .copy-toast {
-      position: fixed;
-      bottom: calc(76px + env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(30, 27, 75, 0.92);
-      color: white;
-      padding: 10px 20px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      white-space: nowrap;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s;
-      z-index: 100;
-    }
-
-    .primary-button {
-      display: inline-block;
-      background: #4f46e5;
-      color: white;
-      padding: 10px 20px;
-      border: none;
-      border-radius: 999px;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .primary-button:hover { background: #4338ca; }
-    .source-link {
-      text-align: center;
-      margin: 1.5rem 0 0;
-    }
-    .source-link a {
-      color: #4f46e5;
-      font-size: 0.9rem;
-      font-weight: 600;
-      text-decoration: none;
-      padding: 8px 16px;
-      border: 1px solid #dde1ec;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.6);
-    }
-    .source-link a:hover { background: white; }
-
-    .plot-container {
-      background: white;
-      padding: 15px;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      margin-bottom: 1rem;
-      display: flex;
-      flex-direction: column;
-    }
-    /* Mobile-specific plot container adjustments */
-    @media (max-width: 768px) {
-      .plot-container {
-        padding: 8px;
-      }
-    }
-    .status-message {
-      background: rgba(255, 255, 255, 0.8);
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin: 1rem 0;
-      color: #475569;
-      text-align: center;
-    }
-    .status-message.warning {
-      border-color: #fcd34d;
-      background: #fffbeb;
-      color: #92400e;
-    }
-    /* Improve canvas display */
-    #schedule-plot {
-      max-width: 100%;
-      display: block;
-      margin: 0 auto;
-    }
-    /* Dark mode: follows the system setting */
-    /* Dark theme */
-      html[data-theme="dark"] body { background: linear-gradient(135deg, #0f1022, #161a33); color: #e2e8f0; }
-      html[data-theme="dark"] h1 { color: #e0e7ff; }
-      html[data-theme="dark"] .view-toggle { background: rgba(30, 32, 58, 0.7); border-color: #30345a; }
-      html[data-theme="dark"] .view-toggle button { color: #a5b4fc; }
-      html[data-theme="dark"] .view-toggle button.active { background: #343965; color: #fff; }
-      html[data-theme="dark"] .day-bar { background: rgba(15, 16, 34, 0.85); }
-      html[data-theme="dark"] .day-tabs { background: rgba(30, 32, 58, 0.9); border-color: #312e81; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
-      html[data-theme="dark"] .day-tabs button { color: #cbd5e1; }
-      html[data-theme="dark"] .day-tabs button:hover { background: #2a2d52; }
-      html[data-theme="dark"] .day-tabs button.active { background: #6366f1; color: #fff; }
-      html[data-theme="dark"] .action-button { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); }
-      html[data-theme="dark"] .action-button.secondary { background: #1e2040; color: #c7d2fe; border-color: #30345a; }
-      html[data-theme="dark"] .action-button.secondary:hover { background: #2a2d52; }
-      html[data-theme="dark"] .source-link a { color: #a5b4fc; border-color: #30345a; background: rgba(30, 32, 58, 0.6); }
-      html[data-theme="dark"] .source-link a:hover { background: #1e2040; }
-      html[data-theme="dark"] .plot-container { background: #1a1b2e; border-color: #2a2d4a; }
-      html[data-theme="dark"] .status-message { background: rgba(26, 27, 46, 0.85); border-color: #2a2d4a; color: #cbd5e1; }
-      html[data-theme="dark"] .status-message.warning { background: #2b2410; border-color: #a16207; color: #fcd34d; }
-      html[data-theme="dark"] .copy-toast { background: rgba(224, 231, 255, 0.95); color: #1e1b4b; }
 
     /* Pull to refresh (installed PWA only; browsers have their own) */
     .ptr-indicator {
-      position: fixed;
-      top: calc(env(safe-area-inset-top) - 44px);
-      left: 50%;
-      width: 36px;
-      height: 36px;
-      margin-left: -18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      background: #fff;
-      color: #4f46e5;
-      font-size: 20px;
-      font-weight: 700;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
-      z-index: 120;
-      pointer-events: none;
-      opacity: 0;
+      position: fixed; top: calc(env(safe-area-inset-top) - 44px); left: 50%; width: 36px; height: 36px; margin-left: -18px;
+      display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--sheet); color: var(--link);
+      font-size: 20px; font-weight: 700; box-shadow: 0 4px 12px rgba(6, 8, 20, 0.25); z-index: 120; pointer-events: none; opacity: 0;
     }
-    .ptr-indicator.ready { background: #4f46e5; color: #fff; }
+    .ptr-indicator.ready { background: var(--accent); color: #fff; }
     .ptr-indicator.refreshing span { animation: ptrSpin 0.8s linear infinite; }
     @keyframes ptrSpin { to { transform: rotate(360deg); } }
-    @media (display-mode: standalone) {
-      body { overscroll-behavior-y: contain; }
+    @media (display-mode: standalone) { body { overscroll-behavior-y: contain; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
-    /* Dark theme */
-      html[data-theme="dark"] .ptr-indicator { background: #1e2040; color: #a5b4fc; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
-      html[data-theme="dark"] .ptr-indicator.ready { background: #6366f1; color: #fff; }
-
-    /* View toggle + park filter row */
-    .controls {
-      display: flex;
-      align-items: stretch;
-      gap: 8px;
-    }
-    .controls .view-toggle { margin: 0; }
-    @media (max-width: 480px) {
-      .controls .view-toggle { flex: 1; }
-      .controls .view-toggle button { flex: 1; }
-    }
-    /* Title with the refresh line under it, theme switch on the right */
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .topbar > div { min-width: 0; }
-    .theme-toggle { flex: none; height: 44px; }
-    .filter-toggle {
-      padding: 0 16px;
-      background: rgba(255, 255, 255, 0.6);
-      border: 1px solid #dde1ec;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #4f46e5;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .filter-toggle.filtered { background: #4f46e5; border-color: #4f46e5; color: #fff; }
-    .filter-panel {
-      margin: 10px 0 0;
-      padding: 10px 12px 12px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid #e0e7ff;
-      border-radius: 14px;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.1);
-    }
-    .filter-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-bottom: 8px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #5b6478;
-    }
-    .filter-actions span { margin-right: auto; }
-    .filter-actions button {
-      padding: 4px 10px;
-      background: none;
-      border: none;
-      border-radius: 999px;
-      font: inherit;
-      color: #4f46e5;
-      cursor: pointer;
-    }
-    .filter-actions button:hover { background: #eef2ff; }
-    .filter-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-    .filter-chip {
-      display: inline-flex;
-      background: #fff;
-      border: 1px solid #dde1ec;
-      border-radius: 12px;
-      color: #1e1b4b;
-    }
-    .filter-chip button:first-child { flex: 1; min-width: 0; text-align: left; line-height: 1.2; }
-    .filter-chip button {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 40px;
-      padding: 0 0 0 11px;
-      background: none;
-      border: 0;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: inherit;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .filter-chip .dot { flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--dot); }
-    .filter-chip.is-off { background: transparent; border-style: dashed; color: #64748b; }
-    .filter-chip.is-off .dot { opacity: 0.3; }
-
-    /* Star: pins a park to the top of the list and timeline */
-    .star-button {
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      background: none;
-      border: 0;
-      border-radius: 50%;
-      color: #7b8499;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .star-button svg { width: 20px; height: 20px; fill: none; transition: transform 0.15s ease-out; }
-    .star-button:active svg { transform: scale(0.8); }
-    .star-button[aria-pressed="true"] { color: #d97706; }
-    .star-button[aria-pressed="true"] svg { fill: #f59e0b; }
-    .filter-chip .star-button { width: 38px; padding: 0; }
-    .filter-chip .star-button[aria-pressed="false"] { color: #7b8499; }
-    .filter-chip .star-button svg { width: 17px; height: 17px; }
-    html[data-theme="dark"] .star-button { color: #8b95ad; }
-    html[data-theme="dark"] .star-button[aria-pressed="true"] { color: #fbbf24; }
-    html[data-theme="dark"] .star-button[aria-pressed="true"] svg { fill: #fbbf24; }
-    @media (hover: hover) {
-      .star-button:hover { background: rgba(245, 158, 11, 0.14); }
-    }
-    :focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
-    .update-status {
-      display: block;
-      margin: 0 0 0 -8px;
-      padding: 5px 8px 9px;
-      background: none;
-      border: none;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 0.78rem;
-      color: #64748b;
-      cursor: pointer;
-    }
-    .update-status[hidden] { display: none; }
-    .update-status:disabled { cursor: default; }
-    .update-status.offline { color: #b45309; }
-
-    /* Date stepper above the plot */
-    .date-nav {
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 0 8px;
-    }
-    .date-nav[hidden] { display: none; }
-    .date-nav button {
-      width: 44px;
-      height: 44px;
-      background: #fff;
-      border: 1px solid #dde1ec;
-      border-radius: 50%;
-      font: inherit;
-      font-size: 1.3rem;
-      line-height: 1;
-      color: #4f46e5;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .date-nav button:disabled { opacity: 0.35; cursor: default; }
-    .date-nav-label {
-      flex: 1;
-      min-width: 0;
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: #1e1b4b;
-    }
-    .date-nav-label small {
-      margin-left: 8px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: #5b6478;
-    }
-    /* Dark theme */
-      html[data-theme="dark"] .filter-toggle { background: rgba(30, 32, 58, 0.7); border-color: #30345a; color: #a5b4fc; }
-      html[data-theme="dark"] .filter-toggle.filtered { background: #6366f1; border-color: #6366f1; color: #fff; }
-      html[data-theme="dark"] .filter-panel { background: rgba(26, 27, 46, 0.92); border-color: #2a2d4a; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
-      html[data-theme="dark"] .filter-actions { color: #94a3b8; }
-      html[data-theme="dark"] .filter-actions button { color: #a5b4fc; }
-      html[data-theme="dark"] .filter-actions button:hover { background: #2a2d52; }
-      html[data-theme="dark"] .filter-chip { background: #1e2040; border-color: #30345a; color: #e0e7ff; }
-      html[data-theme="dark"] .filter-chip.is-off { background: transparent; color: #8b95ad; }
-      html[data-theme="dark"] .update-status { color: #94a3b8; }
-      html[data-theme="dark"] .update-status.offline { color: #fbbf24; }
-      html[data-theme="dark"] .date-nav button { background: #1e2040; border-color: #30345a; color: #a5b4fc; }
-      html[data-theme="dark"] .date-nav-label { color: #e0e7ff; }
-      html[data-theme="dark"] .date-nav-label small { color: #94a3b8; }
-    /* Theme switch (Auto / Light / Dark), saved on this device */
-    .theme-toggle {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 44px; padding: 0;
-      background: rgba(255, 255, 255, 0.6);
-      border: 1px solid #dde1ec; border-radius: 999px;
-      color: #4f46e5; cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .theme-toggle svg { width: 18px; height: 18px; }
-    @media (max-width: 440px) { .controls .view-toggle button { padding-inline: 16px; } }
-    html[data-theme="dark"] .theme-toggle { background: rgba(30, 32, 58, 0.7); border-color: #30345a; color: #a5b4fc; }
-    /* City switch: one row of chips, scrolls sideways on small screens */
-    #city-switch {
-      width: auto;
-      max-width: none;
-      gap: 8px;
-      padding: 2px 2rem;
-      margin: 0 -2rem 0.75rem;
-      background: none;
-      border: 0;
-      border-radius: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    #city-switch::-webkit-scrollbar { display: none; }
-    #city-switch button {
-      flex: none;
-      min-height: 40px;
-      padding: 0 16px;
-      white-space: nowrap;
-      background: #fff;
-      border: 1px solid #dde1ec;
-      color: #1e1b4b;
-    }
-    #city-switch button.active { background: #e4e6ff; border-color: #a5b4fc; color: #3730a3; box-shadow: none; }
-    @media (max-width: 768px) { #city-switch { padding-inline: 12px; margin-inline: -12px; } }
-    /* Phones: short labels and equal shares so all four cities fit without scrolling */
-    .city-short { display: none; }
-    @media (max-width: 480px) {
-      .city-full { display: none; }
-      .city-short { display: inline; }
-      #city-switch { gap: 6px; margin-bottom: 0.5rem; }
-      #city-switch button { flex: 1 1 auto; padding: 0 6px; font-size: 0.85rem; }
-    }
-
-    .day-tabs .day-name { font-size: 0.72rem; letter-spacing: 0.02em; font-weight: 600; color: #64748b; }
-    .day-tabs .day-num { font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .day-tabs button.active .day-name { color: rgba(255, 255, 255, 0.85); }
-
-    /* Schedule: one card per park */
-    .park-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; align-items: start; margin-bottom: 1rem; }
-    .list-label { grid-column: 1 / -1; margin: 4px 2px -2px; font-size: 0.85rem; font-weight: 600; color: #5b6478; }
-    .park-list > .status-message { grid-column: 1 / -1; margin: 0; }
-    html[data-theme="dark"] .list-label, html[data-theme="dark"] #schedule-note, html[data-theme="dark"] .no-bookings { color: #9aa5bd; }
-    .no-bookings { margin: 0; padding: 2px 0 12px 20px; font-size: 0.92rem; color: #5b6478; }
-    .park-card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 4px 16px 4px;
-    }
-    .park-head { display: flex; align-items: center; gap: 10px; margin-right: -12px; }
-    .park-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; color: #1e1b4b; }
-    .park-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--dot); }
-    .park-head .star-button { margin-left: -8px; }
-    .now-chip {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: #15803d;
-      background: #dcfce7;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-    .court-rows { list-style: none; margin: 0; padding: 0; }
-    .court-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 7px 0 9px;
-    }
-    .court-row + .court-row { border-top: 1px solid #eef0f5; }
-    .court-chip {
-      flex: 0 1 auto;
-      min-width: 44px;
-      text-align: center;
-      line-height: 1.35;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: #eef0fb;
-      color: #1e1b4b;
-    }
-    .court-chip.muted { color: #64748b; font-weight: 600; }
-    .court-times { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; white-space: nowrap; }
-    .court-times .time-range { font-size: 1rem; line-height: 1.5; font-weight: 600; font-variant-numeric: tabular-nums; color: #1f2937; }
-    .court-times .time-range.is-now { font-weight: 700; color: #15803d; }
-    .court-times .time-range.is-now::before { content: "● "; font-size: 0.6em; vertical-align: 2px; }
-    /* Slots that already ended today stay readable but step back */
-    .court-times .time-range.is-past { font-weight: 400; color: #64748b; text-decoration: line-through; }
-    .park-card.is-done .park-head h3 { color: #64748b; }
-    .ended-chip { font-size: 0.75rem; font-weight: 600; color: #64748b; }
-    .action-button.icon-only { width: 48px; padding: 0; justify-content: center; background: #fff; color: #4f46e5; border: 1px solid #dde1ec; }
-    .action-button.icon-only[hidden] { display: none; }
-    html[data-theme="dark"] .court-times .time-range.is-past { color: #94a3b8; }
-    html[data-theme="dark"] .park-card.is-done .park-head h3 { color: #94a3b8; }
-    html[data-theme="dark"] .ended-chip { color: #94a3b8; }
-    html[data-theme="dark"] .action-button.icon-only { background: #1e2040; color: #c7d2fe; border-color: #30345a; }
-
-    /* Fade behind the floating copy button so it never sits on top of text */
-    .bottom-fade {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      height: calc(88px + env(safe-area-inset-bottom));
-      background: linear-gradient(to bottom, rgba(245, 246, 250, 0), #f5f6fa 75%);
-      pointer-events: none;
-      z-index: 55;
-    }
-    .action-button svg { width: 18px; height: 18px; }
-
-    html[data-theme="dark"] #city-switch button { background: rgba(30, 32, 58, 0.7); border-color: #30345a; color: #c7d2fe; }
-    html[data-theme="dark"] #city-switch button.active { background: #2f3168; border-color: #6366f1; color: #fff; }
-    html[data-theme="dark"] .day-tabs .day-name { color: #94a3b8; }
-    html[data-theme="dark"] .day-tabs button.active .day-name { color: rgba(255, 255, 255, 0.85); }
-    html[data-theme="dark"] .park-card { background: #1a1b2e; border-color: #2a2d4a; }
-    html[data-theme="dark"] .park-head h3 { color: #e0e7ff; }
-    html[data-theme="dark"] .now-chip { color: #86efac; background: rgba(34, 197, 94, 0.18); }
-    html[data-theme="dark"] .court-row + .court-row { border-top-color: #262944; }
-    html[data-theme="dark"] .court-chip { background: #262a4d; color: #e0e7ff; }
-    html[data-theme="dark"] .court-chip.muted { color: #94a3b8; }
-    html[data-theme="dark"] .court-times .time-range { color: #e2e8f0; }
-    html[data-theme="dark"] .court-times .time-range.is-now { color: #86efac; }
-    html[data-theme="dark"] .bottom-fade { background: linear-gradient(to bottom, rgba(19, 21, 43, 0), #13152b 75%); }
   </style>
   <script data-goatcounter="https://shushu.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
@@ -667,59 +243,84 @@
 <div class="page">
   <header class="topbar">
     <div>
-      <h1 id="schedule-title">SNV Lifetime Courts Schedule</h1>
+      <h1><button id="city-button" type="button" aria-haspopup="dialog"><span id="city-name">Sunnyvale</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
       <button id="update-status" class="update-status" type="button" title="Refresh schedule" hidden></button>
     </div>
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Theme: Auto" title="Theme: Auto"></button>
+    <button id="share-button" class="icon-button" type="button" aria-label="Share this day" title="Share this day" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+    <button id="options-button" class="icon-button" type="button" aria-label="Display options" title="Display options"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
   </header>
-  <div id="city-switch" class="view-toggle" role="group" aria-label="City">
-    <button type="button" data-city="sunnyvale" class="active" aria-pressed="true">Sunnyvale</button>
-    <button type="button" data-city="mountainView" aria-pressed="false"><span class="city-full">Mountain View</span><span class="city-short">Mtn View</span></button>
-    <button type="button" data-city="paloAlto" aria-pressed="false">Palo Alto</button>
-    <button type="button" data-city="belmont" aria-pressed="false">Belmont</button>
-  </div>
 
-  <div class="controls">
-    <div class="view-toggle">
-      <button id="table-view-btn" class="active" aria-pressed="true">List</button>
-      <button id="plot-view-btn" aria-pressed="false">Timeline</button>
+  <div class="sticky">
+    <div id="date-bar" class="date-bar" hidden>
+      <button id="dates-back" class="icon-button date-step" type="button" aria-label="Earlier dates"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <nav id="dates" class="dates" aria-label="Choose a day"></nav>
+      <button id="dates-forward" class="icon-button date-step" type="button" aria-label="Later dates"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    <button id="filter-toggle" class="filter-toggle" aria-expanded="false" aria-controls="filter-panel">Parks: All</button>
-  </div>
-  <div id="filter-panel" class="filter-panel" hidden>
-    <div class="filter-actions">
-      <span>Show parks, star to pin on top</span>
-      <button id="filter-all" type="button">All</button>
-      <button id="filter-none" type="button">None</button>
+    <div class="switches">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="table">Text</button>
+        <button type="button" data-view="plot">Chart</button>
+      </div>
+      <div class="seg" role="group" aria-label="Hours">
+        <button type="button" data-span="evening">3–10 PM</button>
+        <button type="button" data-span="all">All day</button>
+      </div>
     </div>
-    <div id="filter-chips" class="filter-chips"></div>
+    <div id="ruler" class="ruler" aria-hidden="true" hidden></div>
   </div>
 
-  <div class="day-bar">
-    <nav id="tab-buttons" class="day-tabs" aria-label="Choose a day"></nav>
-  </div>
+  <main>
+    <div id="schedule-warning" class="notice warning" role="status" hidden></div>
+    <div id="filter-note" class="filter-note" hidden><span></span><button id="show-all" class="link-button" type="button">Show all</button></div>
+    <div id="schedule"><div class="notice">Loading schedule…</div></div>
+  </main>
 
-  <div id="schedule-warning" role="status" hidden></div>
-  <div id="date-nav" class="date-nav" hidden>
-    <div id="date-label" class="date-nav-label" aria-live="polite"></div>
-    <button id="date-prev" type="button" aria-label="Previous date">‹</button>
-    <button id="date-next" type="button" aria-label="Next date">›</button>
-  </div>
-  <div id="table-container"><div class="status-message">Loading schedule…</div></div>
-  <div id="plot-container" class="plot-container" style="display:none;">
-    <canvas id="schedule-plot" role="img" aria-label="Timeline of bookings"></canvas>
-  </div>
-
-  <div class="source-link">
-    <a id="schedule-source" href="https://docs.google.com/spreadsheets/d/1zpnq9KvS73oZ8SK1JbUaBuK9u9nv_3NArXW1Hy7Pkzs/edit?gid=0#gid=0" target="_blank" rel="noopener">Show Original Data</a>
-  </div>
-  <p id="schedule-note" hidden></p>
+  <footer class="foot">
+    <p id="shared-note" hidden>* Shared with pickleball</p>
+    <p id="schedule-note"></p>
+    <a id="schedule-source" href="https://docs.google.com/spreadsheets/d/1zpnq9KvS73oZ8SK1JbUaBuK9u9nv_3NArXW1Hy7Pkzs/edit?gid=0#gid=0" target="_blank" rel="noopener">Show original data</a>
+  </footer>
 </div>
-  <div class="bottom-fade" aria-hidden="true"></div>
-  <div class="buttons-container">
-    <button id="share-button" class="action-button icon-only" type="button" aria-label="Share" title="Share" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
-    <button id="copy-button" class="action-button" title="Copy schedule text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span id="copy-label">Copy text</span></button>
+
+<dialog id="city-dialog" aria-labelledby="city-title">
+  <div class="sheet-head"><div><h2 id="city-title">City</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="city-options" class="options"></div>
+</dialog>
+
+<dialog id="park-dialog" aria-labelledby="park-title"></dialog>
+
+<dialog id="options-dialog" aria-labelledby="options-title">
+  <div class="sheet-head"><div><h2 id="options-title">Display</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="field">
+    <span>Theme</span>
+    <div class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-pref="auto">Auto</button>
+      <button type="button" data-theme-pref="light">Light</button>
+      <button type="button" data-theme-pref="dark">Dark</button>
+    </div>
   </div>
+  <div class="field">
+    <div class="field-head"><span>Parks to show</span><button class="link-button" type="button" data-parks="all">All</button><button class="link-button" type="button" data-parks="starred">Starred only</button></div>
+    <div id="park-chips" class="chips"></div>
+  </div>
+</dialog>
+
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <div class="sheet-head"><div><h2 id="share-title">Share</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="seg" role="group" aria-label="Share as">
+    <button type="button" data-share-as="text">Text</button>
+    <button type="button" data-share-as="image">Image</button>
+  </div>
+  <div class="seg" role="group" aria-label="Hours to share">
+    <button type="button" data-share-span="evening">3–10 PM</button>
+    <button type="button" data-share-span="all">All day</button>
+  </div>
+  <div id="share-preview" class="preview" tabindex="0" role="region" aria-label="Preview"></div>
+  <div class="actions">
+    <button id="copy-button" class="action" type="button">Copy</button>
+    <button id="send-button" class="action primary" type="button" hidden>Send to…</button>
+  </div>
+</dialog>
 <script>
 const spreadsheetId = "1zpnq9KvS73oZ8SK1JbUaBuK9u9nv_3NArXW1Hy7Pkzs";
 const courtSheetTabs = [
@@ -784,54 +385,6 @@ function processCourt(courtValue) {
   });
 
   return courts.size > 0 ? Array.from(courts) : ["N/A"];
-}
-
-// Helper function to format courts compactly for display
-function compactCourtsDisplay(courts) {
-  if (courts.length <= 1) return courts.join(', ');
-  
-  // Extract court numbers for processing
-  const numbers = courts.map(court => {
-    const match = court.match(/(\d+)/);
-    return match ? parseInt(match[1]) : null;
-  }).filter(num => num !== null);
-  
-  if (numbers.length !== courts.length) {
-    // Not all courts have numbers, just join them as is
-    return courts.join(', ');
-  }
-  
-  // Sort numbers
-  numbers.sort((a, b) => a - b);
-  
-  // Find ranges
-  const ranges = [];
-  let rangeStart = numbers[0];
-  let rangeEnd = numbers[0];
-  
-  for (let i = 1; i < numbers.length; i++) {
-    if (numbers[i] === rangeEnd + 1) {
-      // Continue the range
-      rangeEnd = numbers[i];
-    } else {
-      // End the current range and start a new one
-      if (rangeStart === rangeEnd) {
-        ranges.push(`Ct${rangeStart}`);
-      } else {
-        ranges.push(`Ct${rangeStart}-${rangeEnd}`);
-      }
-      rangeStart = rangeEnd = numbers[i];
-    }
-  }
-  
-  // Add the last range
-  if (rangeStart === rangeEnd) {
-    ranges.push(`Ct${rangeStart}`);
-  } else {
-    ranges.push(`Ct${rangeStart}-${rangeEnd}`);
-  }
-  
-  return ranges.join(', ');
 }
 
 // Helper function to clean and standardize a single time with context
@@ -1391,17 +944,18 @@ const belmontParks = {
 };
 const cities = {
   sunnyvale: {
-    title: "SNV Lifetime Courts Schedule",
+    name: "Sunnyvale",
     exportName: "SNV LT",
     sourceName: "Google Sheets",
     sourceUrl: document.getElementById("schedule-source").href,
     locations: courtSheetTabs.map(normalizeLocationName),
     cacheKey: "snv-schedule-cache-v1",
     hiddenKey: "snv-hidden-locations-v1",
+    note: "Shows Lifetime coach bookings only. Walk-up players may already be on a court.",
     load: fetchSunnyvaleSchedule
   },
   mountainView: {
-    title: "Mountain View Tennis Schedule",
+    name: "Mountain View",
     exportName: "Mountain View",
     sourceName: "Rec.us",
     sourceUrl: "https://www.rec.us/organizations/city-of-mountain-view",
@@ -1413,7 +967,7 @@ const cities = {
     load: () => fetchRecSchedule(mountainViewParks)
   },
   paloAlto: {
-    title: "Palo Alto Tennis Schedule",
+    name: "Palo Alto",
     exportName: "Palo Alto",
     sourceName: "Palo Alto CivicRec",
     sourceUrl: "https://www.paloalto.gov/Departments/Community-Services/Facility-Rentals/Field-and-Tennis-Court-Reservations",
@@ -1425,7 +979,7 @@ const cities = {
     load: fetchPaloAltoSchedule
   },
   belmont: {
-    title: "Belmont Tennis Schedule",
+    name: "Belmont",
     exportName: "Belmont",
     sourceName: "Rec.us",
     sourceUrl: "https://www.belmont.gov/departments/parks-and-recreation/tennis",
@@ -1480,8 +1034,7 @@ function makeCityState(config) {
     loading: false,
     offline: false,
     fatalError: "",
-    day: "",
-    selectedDates: {},
+    date: "",
     hidden: new Set(storageGet(config.hiddenKey) || []),
     starred: new Set(storageGet(starKey(config)) || []),
     renderedFor: 0
@@ -1510,39 +1063,26 @@ function startOfToday() {
   return pacificNow().today;
 }
 
-// Classify a date into a week bucket relative to the current week (weeks start Sunday)
-function weekBucket(dateObj) {
-  const weekStart = startOfToday();
-  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-  const diffDays = Math.round((dateObj - weekStart) / 86400000);
-  if (diffDays >= 0 && diffDays <= 6)   return { key: "this",    label: "This Week", order: 0 };
-  if (diffDays >= 7 && diffDays <= 13)  return { key: "next",    label: "Next Week", order: 1 };
-  if (diffDays >= 14)                   return { key: "later",   label: "Upcoming",  order: 2 };
-  if (diffDays >= -7 && diffDays <= -1) return { key: "last",    label: "Last Week", order: 3 };
-  return                                       { key: "earlier", label: "Earlier",   order: 4 };
-}
-
 function locationColor(location) {
   const index = locationNames().indexOf(location);
   return plotPalette[Math.max(0, index) % plotPalette.length];
 }
 
-const visibleRows = () => state.rows.filter(row => !state.hidden.has(row.Location));
 function bookingRows(rows) {
   if (isRecCity()) return rows.filter(row => row.Status === "Reserved");
   if (isPaloAlto()) return rows.filter(row => row.Time);
   return rows;
 }
-const visibleRowsForDate = (day, date) => visibleRows().filter(row => row.Day === day && row.Date === date);
 const shownLocationCount = () => locationNames().filter(loc => !state.hidden.has(loc)).length;
 
-function sortTimes(timeStr) {
-  return timeStr.split(/,\s*/).filter(Boolean)
-    .sort((a, b) => (parseTimeToHours(a) ?? 0) - (parseTimeToHours(b) ?? 0))
-    .join(", ");
-}
-
 // ---------- Loading ----------
+
+// A mistyped year in the sheet (e.g. 1956) would strand the booking; read it as this year
+function fixYear(dateStr) {
+  const [month, day, year] = dateStr.split("/").map(Number);
+  const thisYear = startOfToday().getFullYear();
+  return Math.abs(year - thisYear) > 1 ? `${month}/${day}/${thisYear}` : dateStr;
+}
 
 // Turn one sheet's GViz rows into schedule rows (one per court)
 function parseSheetRows(sheetName, rows) {
@@ -1586,7 +1126,7 @@ function parseSheetRows(sheetName, rows) {
     processCourt(rawCourt).forEach(court => {
       out.push({
         Day: day,
-        Date: normalizedDate.dateStr,
+        Date: fixYear(normalizedDate.dateStr),
         RawTime: rawTime,
         Time: normalizedTime,
         RawCourt: (rawCourt ?? "").toString(),
@@ -1788,371 +1328,498 @@ async function refresh() {
   }
 }
 
-// ---------- Table view ----------
+// ---------- One day, park by park ----------
 
-function displayCourts(courts) {
-  if (!city.emptyMessage) return compactCourtsDisplay(courts);
-  const labels = courts.map(court => court.replace(/^(Tennis|Court) (\d+)( \(has Pickleball Courts\))?$/, (_, prefix, number, shared) =>
-    number + (shared ? " (shared)" : "")
-  ));
-  if (labels.some((label, i) => label === courts[i])) return courts.join(", ");
-  return `${labels.length === 1 ? "Court" : "Courts"} ${labels.join(", ")}`;
+let span = "evening"; // always opens on 3–10 PM
+let shareAs = "text";
+let shareSpan = "evening";
+let shareBlob = null;
+const spanLabel = key => key === "all" ? "all day" : "3–10 PM";
+
+const halfDay = hour => hour % 24 < 12 ? "AM" : "PM";
+// 16, 19.25 -> "4–7:15 PM"; AM and PM both appear only when they differ
+function timeText(start, end) {
+  return `${shortHour(start)}${halfDay(start) === halfDay(end) ? "" : ` ${halfDay(start)}`}–${shortHour(end)} ${halfDay(end)}`;
 }
 
-// "4:00PM-9:00PM" reads as "4:00 – 9:00 PM"; anything unusual is shown untouched
-function prettyRange(text) {
-  const m = /^(\d{1,2}:\d{2})\s*([AP]M)\s*[-–]\s*(\d{1,2}:\d{2})\s*([AP]M)$/i.exec(text.trim());
-  if (!m) return text;
-  return m[2] === m[4] ? `${m[1]} – ${m[3]} ${m[4]}` : `${m[1]} ${m[2]} – ${m[3]} ${m[4]}`;
+// Every booking on a row's time cell as { start, end, text }. Times that can't be read keep their original text.
+function slotsFromTime(time, status) {
+  const partial = status === "partially available";
+  return time.split(/,\s*/).filter(Boolean).map(piece => {
+    const [range] = extractTimeRanges(piece);
+    if (!range) return { start: NaN, end: NaN, text: piece, partial };
+    let { start, end } = range;
+    if (end === 0) end = 24;
+    if (end <= start) return { start: NaN, end: NaN, text: piece, partial };
+    const startOnly = !piece.includes("-");
+    return { start, end, text: startOnly ? `from ${shortHour(start)} ${halfDay(start)}` : timeText(start, end), startOnly, partial };
+  });
 }
 
-function starButton(location) {
+// Back-to-back or overlapping bookings read as one block
+function joinSlots(slots) {
+  const out = [];
+  slots.forEach(slot => {
+    const last = out.at(-1);
+    if (last && !last.startOnly && !slot.startOnly && last.partial === slot.partial && slot.start <= last.end) {
+      last.end = Math.max(last.end, slot.end);
+      last.text = timeText(last.start, last.end);
+    } else out.push({ ...slot });
+  });
+  return out;
+}
+
+function courtLabel(court) {
+  if (court === "N/A") return { short: "Any", text: "Any court", number: "", shared: false };
+  const match = court.match(/^(?:Ct|Court |Tennis )?(\d+)( \(has Pickleball Courts\))?$/);
+  if (!match) return { short: court, text: court, number: "", shared: false };
+  const number = match[1] + (match[2] ? "*" : "");
+  return { short: `Ct ${number}`, text: `Ct ${number}`, number, shared: Boolean(match[2]) };
+}
+
+const inSpan = (slot, key) => key === "all" || Number.isNaN(slot.start) || (slot.end > 15 && slot.start < 22);
+
+// All visible parks for a date: each court with its separate bookings, plus whether the source had any data
+function dayParks(date) {
+  const byPark = new Map();
+  state.rows.forEach(row => {
+    if (row.Date !== date || state.hidden.has(row.Location)) return;
+    if (!byPark.has(row.Location)) byPark.set(row.Location, []);
+    byPark.get(row.Location).push(row);
+  });
+  return locationNames().filter(loc => !state.hidden.has(loc)).sort((a, b) => a.localeCompare(b)).map(location => {
+    const rows = byPark.get(location) || [];
+    const courts = new Map();
+    bookingRows(rows).forEach(row => {
+      if (!courts.has(row.Court)) courts.set(row.Court, new Map());
+      slotsFromTime(row.Time, row.Status).forEach(slot => courts.get(row.Court).set(`${slot.text}|${slot.partial}`, slot));
+    });
+    const missing = state.failedSheets.includes(location) ? "Schedule unavailable"
+      : city.emptyMessage && !rows.length ? "No data for this date" : "";
+    return {
+      location, missing, starred: state.starred.has(location),
+      courts: [...courts].map(([court, slots]) => ({
+        court, label: courtLabel(court),
+        slots: [...slots.values()].sort((a, b) => (a.start || 0) - (b.start || 0))
+      })).sort((a, b) => courtNumber(a.court) - courtNumber(b.court))
+    };
+  });
+}
+
+// What a view shows: joined bookings inside the chosen hours
+function shownCourts(park, key) {
+  return park.courts
+    .map(court => ({ ...court, slots: joinSlots(court.slots).filter(slot => inSpan(slot, key)) }))
+    .filter(court => court.slots.length);
+}
+
+// Courts with the same hours share one line
+function courtLines(courts) {
+  const lines = [];
+  courts.forEach(({ label, slots }) => {
+    const key = JSON.stringify(slots.map(slot => [slot.text, slot.partial]));
+    const twin = label.number && lines.find(line => line.key === key && line.numbers.length);
+    if (twin) twin.numbers.push(label.number);
+    else lines.push({ key, slots, text: label.text, numbers: label.number ? [label.number] : [] });
+  });
+  return lines;
+}
+
+const isToday = date => parseDateStr(date).getTime() === startOfToday().getTime();
+function slotClass(slot, nowHour) {
+  if (nowHour === null || Number.isNaN(slot.start) || slot.start > nowHour) return "";
+  return slot.end > nowHour ? "is-now" : "is-past";
+}
+function slotHtml(slot, nowHour) {
+  const cls = slotClass(slot, nowHour);
+  return `<span class="${cls}">${escapeHtml(slot.text)}${slot.partial ? " (partial)" : ""}${cls === "is-now" ? " (now)" : ""}</span>`;
+}
+
+// ---------- Text and Chart views ----------
+
+const starPath = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1-4.5-4.3 6.1-.8z"/></svg>';
+function starHtml(location) {
   const on = state.starred.has(location);
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "star-button";
-  btn.dataset.star = location;
-  btn.setAttribute("aria-pressed", String(on));
-  btn.setAttribute("aria-label", `Star ${location}`);
-  btn.title = on ? "Remove star" : "Star to keep on top";
-  btn.innerHTML = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.500 4.300 1.100 6.100L12 17.100 6.600 20l1.100-6.100-4.500-4.300 6.100-.8z"/></svg>';
-  return btn;
+  return `<button type="button" class="star-button" data-star="${escapeHtml(location)}" aria-pressed="${on}" aria-label="Star ${escapeHtml(location)}" title="${on ? "Remove star" : "Star to keep on top"}">${starPath}</button>`;
 }
+function parkHeadHtml(location, shorten = false) {
+  const name = shorten ? location.replace(/ (Park|School)$/, "") : location;
+  return `<button type="button" class="park-name" data-park="${escapeHtml(location)}" aria-label="${escapeHtml(location)}, show details">${escapeHtml(name)}</button>${starHtml(location)}`;
+}
+
+function textHtml(courts, nowHour) {
+  return `<dl class="lines">${courtLines(courts).map(line =>
+    `<div class="line"><dt>${escapeHtml(line.numbers.length ? `Ct ${line.numbers.join(", ")}` : line.text)}</dt><dd>${line.slots.map(slot => slotHtml(slot, nowHour)).join("")}</dd></div>`
+  ).join("")}</dl>`;
+}
+
+// Hours across the chart, and how many pixels one hour gets on this screen
+function chartScale(parks) {
+  let from = 15, to = 22;
+  if (span === "all") {
+    const slots = parks.flatMap(park => park.courts.flatMap(court => court.slots)).filter(slot => !Number.isNaN(slot.start));
+    from = Math.min(8, ...slots.map(slot => Math.floor(slot.start)));
+    to = Math.max(23, ...slots.map(slot => Math.ceil(slot.end)));
+  }
+  const width = document.getElementById("schedule").clientWidth - 76; // side padding and court names
+  const hourWidth = width / (to - from);
+  return { from, to, hourWidth, roomy: hourWidth >= 38 };
+}
+
+function chartHtml(courts, scale, nowHour) {
+  const { from, to, hourWidth, roomy } = scale;
+  const percent = hour => (Math.max(from, Math.min(to, hour)) - from) / (to - from) * 100;
+  const place = (a, b) => `left:${percent(a).toFixed(2)}%;width:${Math.max(0.5, percent(b) - percent(a) - 0.5).toFixed(2)}%`;
+  const gridVars = `--big:${100 / (to - from) * (roomy ? 1 : 3)}%;--small:${100 / (to - from) * (roomy ? 0.5 : 3)}%`;
+  return `<div class="lanes" style="${gridVars}">${courts.map(({ label, slots }) => {
+    const drawn = slots.filter(slot => !Number.isNaN(slot.start));
+    let listed = !roomy || drawn.length < slots.length;
+    let unlabelled = false;
+    const draw = () => drawn.map(slot => {
+      const { start, end } = slot;
+      const pixels = (Math.min(to, end) - Math.max(from, start)) * hourWidth;
+      const inside = slot.startOnly ? slot.text : `${shortHour(start)}–${shortHour(end)}`;
+      let text = "", two = false, hint = "";
+      if (!listed && pixels >= inside.length * 7.2 + 4) text = inside;
+      else if (!listed && !slot.startOnly && pixels >= 30) { text = `${shortHour(start)}–\n${shortHour(end)}`; two = true; }
+      else if (!listed) {
+        // Too thin for its time: print it beside the bar when that space is clear
+        const need = 84 / hourWidth, after = start < from || end + need <= to;
+        const a = after ? end : start - need, b = a + need;
+        if (a >= from && b <= to && !drawn.some(other => other !== slot && other.start < b && other.end > a)) {
+          const words = slot.startOnly ? slot.text : start < from ? `until ${shortHour(end)}` : end > to ? `from ${shortHour(start)}` : inside;
+          hint = `<div class="bar hint" style="${place(a, b)}">${escapeHtml(words)}</div>`;
+        } else unlabelled = true;
+      }
+      return `<div class="bar ${slotClass(slot, nowHour)}${slot.partial ? " partial" : ""}${two ? " two" : ""}" title="${escapeHtml(slot.text)}" style="${place(start, end)}"><span>${escapeHtml(text)}</span></div>${hint}`;
+    }).join("");
+    let bars = draw();
+    // No room for one of the times: list this court's times under its bar instead
+    if (unlabelled) { listed = true; bars = draw(); }
+    // The bars are a picture: screen readers get the same times as text
+    const words = `${label.text}: ${slots.map(slot => slot.text + (slot.partial ? " (partial)" : "")).join(", ")}`;
+    return `<div class="lane-row${listed ? " listed" : ""}"><span class="lane-name">${escapeHtml(label.short)}</span><div class="lane-body"><div class="lane" role="img" aria-label="${escapeHtml(words)}">${bars}</div>${listed ? `<div class="lane-times" aria-hidden="true">${slots.map(slot => slotHtml(slot, nowHour)).join("")}</div>` : ""}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function renderRuler(scale) {
+  const ruler = document.getElementById("ruler");
+  ruler.hidden = !scale;
+  if (!scale) return;
+  const { from, to, roomy } = scale;
+  const step = roomy ? 0.5 : 1, labelEvery = roomy ? 1 : 3;
+  let html = "", previous = "";
+  for (let hour = from; hour <= to; hour += step) {
+    const big = (hour - from) % labelEvery === 0;
+    const left = `left:${((hour - from) / (to - from) * 100).toFixed(2)}%`;
+    html += `<i class="${big ? "big" : ""}" style="${left}"></i>`;
+    if (big) {
+      html += `<span style="${left}">${shortHour(hour)}${halfDay(hour) !== previous ? ` ${halfDay(hour)}` : ""}</span>`;
+      previous = halfDay(hour);
+    }
+  }
+  ruler.innerHTML = html;
+}
+
+const words = () => isRecCity() ? { none: "No reservations", some: "Reserved" }
+  : isPaloAlto() ? { none: "Nothing listed", some: "Unavailable times" }
+  : { none: "No bookings", some: "Booked" };
+
+function renderDay() {
+  const container = document.getElementById("schedule");
+  const date = state.date;
+  if (!state.rows.length || !date) return;
+  const chart = view === "plot";
+  const parks = dayParks(date);
+  const nowHour = isToday(date) ? pacificNow().hour : null;
+  const scale = chart ? chartScale(parks) : null;
+  renderRuler(scale);
+
+  let anyShared = false;
+  const { none, some } = words();
+  const items = parks.map(park => ({ park, courts: shownCourts(park, span) }));
+  const fullHtml = ({ park, courts }) => {
+    if (courts.some(court => court.label.shared)) anyShared = true;
+    const body = courts.length ? (chart ? chartHtml(courts, scale, nowHour) : textHtml(courts, nowHour))
+      : park.missing ? `<p class="park-none is-past">${park.missing}</p>`
+      : `<p class="park-none free">${none} ${spanLabel(span)}</p>`;
+    return `<article class="park" aria-label="${escapeHtml(park.location)}"><div class="park-head">${parkHeadHtml(park.location)}</div>${body}</article>`;
+  };
+  const section = (title, list, { compact = false, cls = "" } = {}) => !list.length ? "" :
+    `<section><div class="group-head"><h2 class="${cls}">${title}</h2><span>${list.length} ${list.length === 1 ? "park" : "parks"}</span></div>${compact
+      ? `<div class="compact">${list.map(({ park }) => `<div>${parkHeadHtml(park.location, true)}</div>`).join("")}</div>`
+      : `<div class="parks">${list.map(fullHtml).join("")}</div>`}</section>`;
+  const rest = items.filter(({ park }) => !park.starred);
+  const html = section("Starred", items.filter(({ park }) => park.starred))
+    + section(none, rest.filter(({ park, courts }) => !courts.length && !park.missing), { compact: true, cls: "free" })
+    + section(some, rest.filter(({ courts }) => courts.length))
+    + section("No schedule data", rest.filter(({ park, courts }) => !courts.length && park.missing), { compact: true });
+
+  // A background refresh must not drop keyboard focus
+  const focused = container.contains(document.activeElement) ? { ...document.activeElement.dataset } : {};
+  container.className = chart ? "chart-view" : "text-view";
+  container.innerHTML = html || `<div class="notice">No parks selected. Choose some in Display options.</div>`;
+  for (const key of ["star", "park"]) {
+    if (focused[key]) container.querySelector(`[data-${key}="${CSS.escape(focused[key])}"]`)?.focus({ preventScroll: true });
+  }
+  document.getElementById("shared-note").hidden = !anyShared;
+}
+
+// ---------- Dates ----------
+
+function scheduleDates() {
+  const dates = new Set(state.rows.map(row => row.Date));
+  // The sheet only lists booked days, so fill in the coming week
+  if (!city.emptyMessage) {
+    for (let i = 0; i < 7; i++) {
+      const day = startOfToday();
+      day.setDate(day.getDate() + i);
+      dates.add(`${day.getMonth() + 1}/${day.getDate()}/${day.getFullYear()}`);
+    }
+  }
+  return [...dates].sort((a, b) => parseDateStr(a) - parseDateStr(b));
+}
+
+const dayName = date => expectedDays[parseDateStr(date).getDay()];
+
+function renderDates(keepScroll) {
+  const strip = document.getElementById("dates");
+  const today = startOfToday();
+  const dates = scheduleDates();
+  if (!dates.includes(state.date)) {
+    state.date = dates.find(date => parseDateStr(date) >= today) || dates.at(-1);
+  }
+  // Remember which date sits at the left edge, since a refresh can add or remove dates before it
+  const before = [...strip.children];
+  const edge = keepScroll && before.find(b => b.offsetLeft - before[0].offsetLeft >= strip.scrollLeft - 5)?.dataset.date;
+  strip.innerHTML = dates.map(date => {
+    const day = parseDateStr(date);
+    const now = day.getTime() === today.getTime();
+    const sameMonth = day.getMonth() === today.getMonth() && day.getFullYear() === today.getFullYear();
+    return `<button type="button" data-date="${date}" class="${day < today ? "is-past" : ""}" aria-pressed="${date === state.date}" aria-label="${now ? "Today, " : ""}${dayName(date)} ${shortDate(date)}"><span class="name">${now ? "Today" : dayName(date).slice(0, 3)}</span><span class="num">${sameMonth ? day.getDate() : shortDate(date)}</span></button>`;
+  }).join("");
+  const buttons = [...strip.children];
+  const left = button => button.offsetLeft - buttons[0].offsetLeft;
+  const kept = edge && buttons.find(b => b.dataset.date === edge);
+  if (kept) strip.scrollLeft = left(kept);
+  else {
+    // Start at today; earlier dates are a swipe to the right
+    const start = buttons.find(b => parseDateStr(b.dataset.date) >= today) || buttons.at(-1);
+    strip.scrollLeft = left(start);
+    const chosen = buttons.find(b => b.dataset.date === state.date);
+    if (left(chosen) < strip.scrollLeft || left(chosen) >= strip.scrollLeft + strip.clientWidth - 5) strip.scrollLeft = left(chosen);
+  }
+}
+
+let datesShownFor = "";
+function renderSchedule() {
+  const container = document.getElementById("schedule");
+  const todayTime = startOfToday().getTime();
+  // Left open past midnight on "today": move on to the new today
+  if (state.renderedFor && state.renderedFor !== todayTime && state.date && parseDateStr(state.date).getTime() === state.renderedFor) state.date = "";
+  const newDay = state.renderedFor !== todayTime;
+  state.renderedFor = todayTime;
+  if (isPaloAlto()) state.rows = state.rows.filter(row => parseDateStr(row.Date).getTime() >= todayTime);
+
+  const warnings = [];
+  if (state.failedSheets.length) warnings.push(`Schedule unavailable for ${state.failedSheets.join(", ")}.`);
+  if (state.staleLocations.length) warnings.push(`Showing last saved schedules for ${state.staleLocations.join(", ")}.`);
+  const warning = document.getElementById("schedule-warning");
+  warning.hidden = !warnings.length;
+  warning.textContent = warnings.join(" ");
+
+  const ready = state.rows.length > 0;
+  document.getElementById("share-button").disabled = !ready;
+  document.getElementById("date-bar").hidden = !ready;
+  renderFilter();
+  if (!ready) {
+    renderRuler(null);
+    document.getElementById("shared-note").hidden = true;
+    container.innerHTML = state.fatalError
+      ? `<div class="notice warning">${escapeHtml(state.fatalError)}</div><div class="notice"><button class="action primary" id="retry-button" type="button" style="width:100%">Retry</button></div>`
+      : `<div class="notice">Loading schedule…</div>`;
+    document.getElementById("retry-button")?.addEventListener("click", refresh);
+    datesShownFor = "";
+    return;
+  }
+  renderDates(datesShownFor === city.cacheKey && !newDay);
+  datesShownFor = city.cacheKey;
+  renderDay();
+}
+
+function pressOne(attribute, value) {
+  document.querySelectorAll(`button[${attribute}]`).forEach(button => button.setAttribute("aria-pressed", String(button.getAttribute(attribute) === value)));
+}
+
+// ---------- Stars and park filter ----------
 
 function toggleStar(location, scope) {
   const on = !state.starred.has(location);
   if (on) state.starred.add(location); else state.starred.delete(location);
   storageSet(starKey(city), [...state.starred]);
-  renderFilter();
   renderDay();
-  // The button was rebuilt: give keyboard focus back without moving the page
+  if (document.getElementById("park-dialog").open) renderParkDialog(location);
   document.querySelector(`${scope} [data-star="${CSS.escape(location)}"]`)?.focus({ preventScroll: true });
-  const toast = document.getElementById("copy-toast");
-  toast.textContent = on ? `${location} pinned on top` : `${location} unpinned`;
-  showToast(toast, 1500);
+  showToast(on ? `${location} pinned on top` : `${location} unpinned`, 1500);
 }
 
-function buildDateTable(rows, date) {
-  const bookings = bookingRows(rows);
-  const starred = locationNames().filter(loc => state.starred.has(loc) && !state.hidden.has(loc));
-  if (!bookings.length && !starred.length) {
-    const message = document.createElement("p");
-    message.className = "status-message";
-    message.textContent = city.emptyMessage;
-    return message;
-  }
-
-  // Group by location and time, keeping courts from the same sheet row together
-  const locationTimeGroups = {};
-  bookings.forEach(row => {
-    const key = `${row.Location}|${row.Time}|${row.RawCourt}|${row.Status}`;
-    if (!locationTimeGroups[key]) {
-      locationTimeGroups[key] = { location: row.Location, time: row.Time, status: row.Status, courts: [row.Court] };
-    } else if (!locationTimeGroups[key].courts.includes(row.Court)) {
-      locationTimeGroups[key].courts.push(row.Court);
-    }
-  });
-  const byPark = new Map();
-  Object.values(locationTimeGroups).forEach(group => {
-    group.courts.sort((a, b) => courtNumber(a) - courtNumber(b));
-    group.start = Math.min(...extractTimeRanges(group.time).map(r => r.start), 99);
-    if (!byPark.has(group.location)) byPark.set(group.location, []);
-    byPark.get(group.location).push(group);
-  });
-
-  // "Now" and "ended" only apply to today's date, in Pacific time
-  const { today, hour } = pacificNow();
-  const isToday = parseDateStr(date).getTime() === today.getTime();
-  const rangeState = text => {
-    const parsed = isToday ? extractTimeRanges(text) : [];
-    if (!parsed.length) return "";
-    if (parsed.some(r => hour >= r.start && hour < r.end)) return "now";
-    return parsed.every(r => r.end <= hour) ? "past" : "";
-  };
-
-  // One row per set of courts, so the same courts never repeat with different times
-  const parks = [...byPark.entries()].map(([location, groups]) => {
-    const byCourts = new Map();
-    groups.forEach(group => {
-      const courtText = displayCourts(group.courts);
-      const key = `${courtText}|${group.status}`;
-      if (!byCourts.has(key)) byCourts.set(key, { courtText, status: group.status, first: courtNumber(group.courts[0]) || 0, ranges: [] });
-      const row = byCourts.get(key);
-      sortTimes(group.time).split(", ").filter(Boolean).forEach(text => {
-        if (row.ranges.some(r => r.text === text)) return;
-        row.ranges.push({ text, start: Math.min(...extractTimeRanges(text).map(r => r.start), 99), state: rangeState(text) });
-      });
-    });
-    const courtRows = [...byCourts.values()];
-    const nextStart = ranges => Math.min(...ranges.filter(r => r.state !== "past").map(r => r.start), 199);
-    courtRows.forEach(row => {
-      row.ranges.sort((a, b) => a.start - b.start);
-      row.next = nextStart(row.ranges);
-    });
-    courtRows.sort((a, b) => a.next - b.next || a.first - b.first);
-    const next = Math.min(...courtRows.map(row => row.next));
-    return { location, courtRows, next, done: next === 199 };
-  });
-  // Soonest first; parks whose bookings have all ended today go last
-  // Starred parks always come first, even with nothing booked, so one glance answers "is it free?"
-  starred.filter(loc => !byPark.has(loc)).forEach(location => parks.push({ location, courtRows: [], next: 200, done: false }));
-  const isStarred = park => state.starred.has(park.location);
-  parks.sort((a, b) => isStarred(b) - isStarred(a) || a.done - b.done || a.next - b.next || a.location.localeCompare(b.location));
-
-  const list = document.createElement("div");
-  list.className = "park-list";
-  const addLabel = text => {
-    const label = document.createElement("h2");
-    label.className = "list-label";
-    label.textContent = text;
-    list.appendChild(label);
-  };
-  if (starred.length) addLabel("Starred");
-  parks.forEach(({ location, courtRows, done }, index) => {
-    if (starred.length && index === starred.length) addLabel("Other parks");
-    const card = document.createElement("section");
-    card.className = done ? "park-card is-done" : "park-card";
-    card.setAttribute("aria-label", location);
-    const head = document.createElement("div");
-    head.className = "park-head";
-    const dot = document.createElement("span");
-    dot.className = "park-dot";
-    dot.style.setProperty("--dot", locationColor(location));
-    const name = document.createElement("h3");
-    name.textContent = location;
-    head.append(dot, name);
-    card.appendChild(head);
-
-    const ul = document.createElement("ul");
-    ul.className = "court-rows";
-    let anyNow = false;
-    courtRows.forEach(row => {
-      const li = document.createElement("li");
-      li.className = "court-row";
-      const chip = document.createElement("span");
-      const unspecified = row.courtText === "N/A";
-      chip.className = unspecified ? "court-chip muted" : "court-chip";
-      chip.textContent = unspecified ? "Any court" : row.courtText;
-      const times = document.createElement("span");
-      times.className = "court-times";
-      row.ranges.forEach(range => {
-        const span = document.createElement("span");
-        span.className = "time-range";
-        if (range.state === "now") { span.classList.add("is-now"); anyNow = true; }
-        if (range.state === "past") span.classList.add("is-past");
-        span.textContent = row.status === "partially available" ? `${prettyRange(range.text)} (partial)` : prettyRange(range.text);
-        times.appendChild(span);
-      });
-      li.append(chip, times);
-      ul.appendChild(li);
-    });
-    if (anyNow || done) {
-      const tag = document.createElement("span");
-      tag.className = anyNow ? "now-chip" : "ended-chip";
-      tag.textContent = anyNow ? "Now" : "Ended";
-      head.appendChild(tag);
-    }
-    head.appendChild(starButton(location));
-    if (courtRows.length) card.appendChild(ul);
-    else {
-      const none = document.createElement("p");
-      none.className = "no-bookings";
-      const hasData = rows.some(row => row.Location === location);
-      none.textContent = state.failedSheets.includes(location) ? "Schedule unavailable"
-        : !city.emptyMessage ? "No bookings"
-        : !hasData ? "No schedule data for this date"
-        : isPaloAlto() ? "No unavailable times listed" : "No reservations listed";
-      card.appendChild(none);
-    }
-    list.appendChild(card);
-  });
-  return list;
+function renderFilter() {
+  const total = locationNames().length, shown = shownLocationCount(), filtered = shown < total;
+  document.getElementById("park-chips").innerHTML = [...locationNames()].sort((a, b) => a.localeCompare(b)).map(location =>
+    `<label><input type="checkbox" value="${escapeHtml(location)}"${state.hidden.has(location) ? "" : " checked"}>${escapeHtml(location)}</label>`).join("");
+  const note = document.getElementById("filter-note");
+  note.hidden = !filtered;
+  note.firstElementChild.textContent = `Showing ${shown} of ${total} parks`;
+  document.getElementById("options-button").classList.toggle("has-filter", filtered);
 }
 
-function renderSchedule() {
-  const tabs = document.getElementById("tab-buttons");
-  const container = document.getElementById("table-container");
-  state.renderedFor = startOfToday().getTime();
-  if (isPaloAlto()) state.rows = state.rows.filter(row => parseDateStr(row.Date).getTime() >= state.renderedFor);
+function setHidden(hidden) {
+  state.hidden = new Set(hidden);
+  storageSet(city.hiddenKey, [...state.hidden]);
+  const focusedPark = document.activeElement?.closest("#park-chips") ? document.activeElement.value : "";
   renderFilter();
-  const warning = document.getElementById("schedule-warning");
-  const warnings = [];
-  if (state.failedSheets.length) warnings.push(`Schedule unavailable for ${state.failedSheets.join(", ")}.`);
-  if (state.staleLocations.length) warnings.push(`Showing last saved schedules for ${state.staleLocations.join(", ")}.`);
-  warning.hidden = !warnings.length;
-  warning.className = warnings.length ? "status-message warning" : "";
-  warning.textContent = warnings.join(" ");
-  document.getElementById("copy-button").disabled = !state.rows.length;
-  document.getElementById("share-button").disabled = !state.rows.length;
-  document.getElementById("date-nav").hidden = !state.rows.length;
+  if (focusedPark) document.querySelector(`#park-chips input[value="${CSS.escape(focusedPark)}"]`)?.focus();
+  renderDay();
+}
 
-  if (!state.rows.length) {
-    tabs.innerHTML = "";
-    container.innerHTML = state.fatalError
-      ? `<div class="status-message warning">${escapeHtml(state.fatalError)}<br><br><button class="primary-button" id="retry-button">Retry</button></div>`
-      : `<div class="status-message">Loading schedule…</div>`;
-    document.getElementById("retry-button")?.addEventListener("click", refresh);
-    updateCopyLabel();
-    setView(view);
+// ---------- Panels ----------
+
+const openDialog = id => {
+  const dialog = document.getElementById(id);
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+};
+const longDate = date => `${isToday(date) ? "Today, " : ""}${dayName(date).slice(0, 3)} ${shortDate(date)}`;
+
+const mapNames = { "Mango": "Sunnyvale Middle School", "Cubberley": "Cubberley Community Center", "Mitchell": "Mitchell Park", "Rinconada": "Rinconada Park" };
+function renderParkDialog(location) {
+  const park = dayParks(state.date).find(item => item.location === location);
+  if (!park) return;
+  const nowHour = isToday(state.date) ? pacificNow().hour : null;
+  const courts = park.courts.filter(court => court.slots.length);
+  const query = encodeURIComponent(`${mapNames[location] || location} tennis courts, ${city.name}, CA`);
+  document.getElementById("park-dialog").innerHTML = `
+    <div class="sheet-head"><div><h2 id="park-title">${escapeHtml(location)}</h2><p>${longDate(state.date)}</p></div>${starHtml(location)}<button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    ${courts.length ? `<dl class="detail">${courts.map(({ label, slots }) =>
+      `<div><dt>${escapeHtml(label.number ? `Court ${label.number}` : label.text)}</dt><dd>${slots.map(slot => slotHtml(slot, nowHour)).join("")}</dd></div>`).join("")}</dl>`
+      : `<p style="margin:0">${park.missing || `${words().none} all day`}</p>`}
+    ${courts.some(court => court.label.shared) ? `<p style="margin:0;font-size:0.82rem;color:var(--muted)">* Shared with pickleball</p>` : ""}
+    <div class="actions"><a class="action" href="https://www.google.com/maps/search/?api=1&query=${query}" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>Directions</a></div>`;
+}
+
+// ---------- Share ----------
+
+function shareText(date, key) {
+  const parks = dayParks(date);
+  const sections = [], quiet = [], missing = [];
+  let anyShared = false;
+  parks.forEach(park => {
+    const courts = shownCourts(park, key);
+    const shortName = park.location.replace(/ Park$/, "");
+    if (!courts.length) { (park.missing ? missing : quiet).push(shortName); return; }
+    if (courts.some(court => court.label.shared)) anyShared = true;
+    sections.push([park.location, ...courtLines(courts).map(line => {
+      const name = line.numbers.length ? `${line.numbers.length > 1 ? "Courts" : "Court"} ${line.numbers.join(", ")}` : line.text === "Any court" ? "Court not listed" : line.text;
+      return `${name}: ${line.slots.map(slot => slot.text + (slot.partial ? " (partial)" : "")).join(", ")}`;
+    })].join("\n"));
+  });
+  const title = isPaloAlto() ? "Palo Alto tennis unavailable times"
+    : isRecCity() ? `${city.exportName} tennis reservations` : "SNV LT 教练占场";
+  const heading = `${title}\n${dayName(date).slice(0, 3)} ${shortDate(date)}, ${spanLabel(key)}`;
+  if (quiet.length) sections.push(`${city.emptyMessage ? words().none : "无占场 No bookings"}\n${quiet.join(", ")}`);
+  if (missing.length) sections.push(`Schedule unavailable\n${missing.join(", ")}`);
+  if (anyShared) sections.push("* Shared with pickleball");
+  return [heading, ...sections].join("\n\n");
+}
+
+function shareImage(date, key) {
+  const rows = dayParks(date).flatMap(park => shownCourts(park, key).map(court => ({
+    location: park.location, court: court.court,
+    label: `${park.location.replace(/ Park$/, "")}${court.label.short === "Any" ? "" : ` · ${court.label.short}`}`,
+    timeRanges: court.slots.filter(slot => !Number.isNaN(slot.start)).map(slot => ({
+      startTime: slot.start, endTime: slot.end, status: slot.partial ? "partially available" : "unavailable"
+    }))
+  })));
+  const canvas = document.createElement("canvas");
+  drawSchedulePlot(canvas, rows, {
+    width: 800, pixelRatio: 2, theme: "light", title: `${city.exportName} · ${dayName(date)} ${shortDate(date)}, ${spanLabel(key)}`,
+    emptyMessage: `${words().none} ${spanLabel(key)}`
+  });
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image export failed")), "image/png");
+  });
+}
+
+let sharePreviewUrl = "";
+async function renderShare() {
+  const date = state.date, as = shareAs, key = shareSpan;
+  document.getElementById("share-title").textContent = `Share ${longDate(date).replace("Today, ", "")}`;
+  pressOne("data-share-as", as);
+  pressOne("data-share-span", key);
+  const preview = document.getElementById("share-preview");
+  preview.classList.toggle("image", as === "image");
+  preview.scrollTop = 0;
+  shareBlob = null;
+  if (as === "text") { preview.textContent = shareText(date, key); return; }
+  try {
+    const blob = await shareImage(date, key);
+    if (as !== shareAs || key !== shareSpan || date !== state.date) return; // changed meanwhile
+    shareBlob = blob;
+    URL.revokeObjectURL(sharePreviewUrl);
+    sharePreviewUrl = URL.createObjectURL(blob);
+    preview.innerHTML = `<img alt="Chart of ${escapeHtml(longDate(date))}" src="${sharePreviewUrl}">`;
+  } catch (err) {
+    console.error("Image export failed:", err);
+    preview.textContent = "Could not make the image.";
+  }
+}
+
+async function copyShared() {
+  const date = state.date;
+  if (shareAs === "text") {
+    const ok = await writeClipboardText(shareText(date, shareSpan));
+    showToast(ok ? `Copied ${shortDate(date)}${filterNote()}` : "Copy failed", 1800);
     return;
   }
-
-  tabs.innerHTML = "";
-  const today = startOfToday();
-  const todayName = expectedDays[today.getDay()];
-  // Tabs start at today and run forward. They come from all rows so hiding parks never removes a day
-  const days = expectedDays.map((_, i) => expectedDays[(today.getDay() + i) % 7])
-    .filter(day => state.rows.some(row => row.Day === day));
-
-  for (const day of days) {
-    const btn = document.createElement("button");
-    btn.innerHTML = `<span class="day-name">${day.substring(0, 3)}</span><span class="day-num"></span>`;
-    btn.title = day;
-    btn.dataset.day = day;
-    if (day === todayName) btn.classList.add("today");
-    tabs.appendChild(btn);
-  }
-
-  if (!days.includes(state.day)) state.day = days.includes(todayName) ? todayName : days[0];
-  setView(view);
-  showDay(state.day);
-}
-
-// The list shows one date at a time: the one the selected weekday tab points at
-let lastTableKey = "";
-function renderTable(day, date) {
-  const section = document.createElement("div");
-  section.className = "day-section active";
-  // Only animate when the day or date changes, not on background refreshes
-  const key = `${city.title}|${day}|${date}`;
-  if (key === lastTableKey) section.style.animation = "none";
-  lastTableKey = key;
-  const rows = date ? visibleRowsForDate(day, date) : [];
-  const hasStarred = locationNames().some(loc => state.starred.has(loc) && !state.hidden.has(loc));
-  if (rows.length || hasStarred) section.appendChild(buildDateTable(rows, date));
-  else section.innerHTML = `<div class="status-message">${city.emptyMessage ? "No schedules" : "No bookings"} at the selected parks on ${escapeHtml(day)} ${escapeHtml(shortDate(date))}.</div>`;
-  const container = document.getElementById("table-container");
-  const focused = container.contains(document.activeElement) ? document.activeElement.dataset.star : "";
-  container.replaceChildren(section);
-  if (focused) container.querySelector(`[data-star="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
-}
-
-function renderDay() {
-  const day = state.day;
-  const date = day ? selectedDate(day) : "";
-  updateDayNumbers();
-  updateCopyLabel();
-  if (!date) return;
-  renderDateNav(day, date);
-  renderTable(day, date);
-  if (view === "plot") createPlot();
-}
-
-// Each weekday tab shows the date it currently points at (today or the next one)
-function updateDayNumbers() {
-  document.querySelectorAll("#tab-buttons button").forEach(btn => {
-    const date = selectedDate(btn.dataset.day);
-    const isToday = date && parseDateStr(date).getTime() === startOfToday().getTime();
-    btn.querySelector(".day-name").textContent = isToday ? "Today" : btn.dataset.day.substring(0, 3);
-    btn.querySelector(".day-num").textContent = date ? shortDate(date) : "";
-    btn.setAttribute("aria-label", date ? `${btn.dataset.day} ${shortDate(date)}` : btn.dataset.day);
-  });
-}
-
-function showDay(day) {
-  state.day = day;
-  document.querySelectorAll("#tab-buttons button").forEach(btn => btn.classList.toggle("active", btn.dataset.day === day));
-  renderDay();
-}
-
-function setView(nextView) {
-  view = nextView;
-  const isPlot = view === "plot" && state.rows.length > 0;
-  document.getElementById("table-container").style.display = isPlot ? "none" : "block";
-  document.getElementById("plot-container").style.display = isPlot ? "flex" : "none";
-  updateCopyLabel();
-  document.getElementById("table-view-btn").classList.toggle("active", !isPlot);
-  document.getElementById("plot-view-btn").classList.toggle("active", isPlot);
-  document.getElementById("table-view-btn").setAttribute("aria-pressed", String(!isPlot));
-  document.getElementById("plot-view-btn").setAttribute("aria-pressed", String(isPlot));
-  if (isPlot) createPlot();
-}
-
-// ---------- Selected date (plot + copy) ----------
-
-function datesForDay(day) {
-  return [...new Set(state.rows.filter(row => row.Day === day).map(row => row.Date))]
-    .sort((a, b) => parseDateStr(a) - parseDateStr(b));
-}
-
-function selectedDate(day) {
-  const dates = datesForDay(day);
-  if (!dates.length) return "";
-  let date = state.selectedDates[day];
-  if (!dates.includes(date)) {
-    // Default to today or the next upcoming date; fall back to the most recent one
-    const today = startOfToday();
-    date = dates.find(d => parseDateStr(d) >= today) || dates[dates.length - 1];
-    state.selectedDates[day] = date;
-  }
-  return date;
-}
-
-function stepDate(delta) {
-  const dates = datesForDay(state.day);
-  const next = dates[dates.indexOf(selectedDate(state.day)) + delta];
-  if (!next) return;
-  state.selectedDates[state.day] = next;
-  renderDay();
-}
-
-function updateCopyLabel() {
-  const date = state.day ? selectedDate(state.day) : "";
-  const isPlot = view === "plot" && state.rows.length > 0;
-  const what = isPlot ? "image" : "text";
-  document.getElementById("copy-label").textContent = date ? `Copy ${what} ${shortDate(date)}` : `Copy ${what}`;
-  document.getElementById("copy-button").title = isPlot ? "Copy timeline image" : "Copy schedule text";
-}
-
-function renderDateNav(day, date) {
-  const dates = datesForDay(day);
-  const index = dates.indexOf(date);
-  document.getElementById("date-prev").disabled = index <= 0;
-  document.getElementById("date-next").disabled = index < 0 || index >= dates.length - 1;
-  const dateObj = parseDateStr(date);
-  const note = dateObj.getTime() === startOfToday().getTime() ? "Today" : weekBucket(dateObj).label;
-  document.getElementById("date-label").innerHTML = `${escapeHtml(day)} ${escapeHtml(shortDate(date))}<small>${note}</small>`;
-}
-
-// ---------- Plot ----------
-
-// Per-court time ranges for one date, used by the on-screen plot and the export
-function buildCourtRows(day, date, { starredFirst = false } = {}) {
-  const courts = new Map();
-  bookingRows(visibleRowsForDate(day, date)).forEach(row => {
-    const { Location: location, Court: court, Time: time, Status: status } = row;
-    if (!time) return;
-    const courtId = `${location}-${court}`;
-    if (!courts.has(courtId)) {
-      const label = city.emptyMessage
-        ? `${location.replace(/ Park$/, "")} · Ct ${courtNumber(court)}${court.includes("Pickleball") ? "*" : ""}`
-        : court === "N/A" ? location : `${location} - ${court}`;
-      courts.set(courtId, { id: courtId, location, court, label, starred: starredFirst && state.starred.has(location), timeRanges: [] });
+  if (!shareBlob) return;
+  const blob = shareBlob;
+  if (navigator.clipboard?.write && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      showToast(`Image ${shortDate(date)} copied`, 1800);
+      return;
+    } catch (err) {
+      console.warn("Clipboard image write failed, falling back to download:", err);
     }
-    const timeRanges = extractTimeRanges(time);
-    if (timeRanges.length === 0) {
-      console.warn(`Failed to parse time ranges for court ${court} at ${location}: "${time}"`);
-    }
-    timeRanges.forEach(range => {
-      courts.get(courtId).timeRanges.push({ startTime: range.start, endTime: range.end, status });
-    });
-  });
-  return Array.from(courts.values()).sort((a, b) => {
-    if (a.starred !== b.starred) return b.starred - a.starred;
-    if (a.location !== b.location) return a.location.localeCompare(b.location);
-    return courtNumber(a.court) - courtNumber(b.court);
-  });
+  }
+  downloadBlob(blob, shareFilename());
+  showToast("Clipboard unavailable, image downloaded", 2500);
 }
+
+function shareFilename() {
+  const d = parseDateStr(state.date);
+  return `${city.exportName.replaceAll(" ", "_")}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.png`;
+}
+
+// The image is ready before the tap, because iOS only opens the share sheet straight from one
+async function sendShared() {
+  try {
+    if (shareAs === "image") {
+      if (!shareBlob) return;
+      const file = new File([shareBlob], shareFilename(), { type: "image/png" });
+      if (!navigator.canShare?.({ files: [file] })) { showToast("Can't send images here, use Copy", 2200); return; }
+      await navigator.share({ files: [file] });
+    } else {
+      await navigator.share({ text: shareText(state.date, shareSpan) });
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+    console.warn("Share failed:", err);
+    showToast("Share unavailable, use Copy", 2200);
+  }
+}
+
+// ---------- Image and theme ----------
 
 const plotPalette = [
   // Ordered so neighbouring parks get clearly different hues; no near-duplicate shades
@@ -2172,13 +1839,6 @@ const plotThemes = {
   }
 };
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-const themeIcons = {
-  auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
-  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
-};
-const themeNames = { auto: 'Auto', light: 'Light', dark: 'Dark' };
-function currentTheme() { return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; }
 function applyTheme(pref) {
   const dark = pref === 'dark' || (pref === 'auto' && prefersDark.matches);
   const root = document.documentElement;
@@ -2186,14 +1846,9 @@ function applyTheme(pref) {
   root.dataset.themePref = pref;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     m.removeAttribute('media');
-    m.content = dark ? '#0f1022' : '#f5f6fa';
+    m.content = dark ? '#0E1020' : '#F7F8FB';
   });
-  const btn = document.getElementById('theme-toggle');
-  if (btn) {
-    btn.innerHTML = themeIcons[pref];
-    btn.setAttribute('aria-label', `Theme: ${themeNames[pref]}`);
-    btn.title = `Theme: ${themeNames[pref]} (tap to change)`;
-  }
+  pressOne('data-theme-pref', pref);
 }
 
 // Single renderer for both the on-screen plot and the exported PNG.
@@ -2426,124 +2081,7 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
   });
 }
 
-// On-screen plot: fit the container and follow the page's light/dark theme
-function createPlot() {
-  const day = state.day;
-  if (!day) return;
-  const date = selectedDate(day);
-  if (!date) return;
-  renderDateNav(day, date);
-
-  const plotContainer = document.getElementById('plot-container');
-  const compact = window.innerWidth <= 768;
-  const inset = compact ? 18 : 32; // matches .plot-container padding and border
-  const rect = plotContainer.getBoundingClientRect();
-  const { today, hour } = pacificNow();
-  const isToday = parseDateStr(date).getTime() === today.getTime();
-  drawSchedulePlot(document.getElementById('schedule-plot'), buildCourtRows(day, date, { starredFirst: true }), {
-    width: rect.width - inset,
-    compact,
-    pixelRatio: window.devicePixelRatio || 1,
-    theme: currentTheme(),
-    nowHour: isToday ? hour : null,
-    emptyMessage: blockPlotMessage(day, date)
-  });
-}
-
-// ---------- Park filter ----------
-
-function renderFilter() {
-  const chips = document.getElementById("filter-chips");
-  chips.innerHTML = "";
-  [...locationNames()].sort((a, b) => a.localeCompare(b)).forEach(loc => {
-    const chip = document.createElement("div");
-    chip.className = state.hidden.has(loc) ? "filter-chip is-off" : "filter-chip";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("aria-pressed", String(!state.hidden.has(loc)));
-    btn.style.setProperty("--dot", locationColor(loc));
-    btn.innerHTML = `<span class="dot"></span>${escapeHtml(loc)}`;
-    btn.addEventListener("click", () => {
-      if (state.hidden.has(loc)) state.hidden.delete(loc); else state.hidden.add(loc);
-      applyFilterChange();
-    });
-    chip.append(btn, starButton(loc));
-    chips.appendChild(chip);
-  });
-
-  const shown = shownLocationCount();
-  const toggle = document.getElementById("filter-toggle");
-  toggle.textContent = shown === locationNames().length ? "Parks: All" : `Parks: ${shown} of ${locationNames().length}`;
-  toggle.classList.toggle("filtered", shown !== locationNames().length);
-}
-
-function applyFilterChange() {
-  storageSet(city.hiddenKey, [...state.hidden]);
-  renderSchedule();
-}
-
-// ---------- Copy ----------
-
-function formatCopyTime(time) {
-  const range = time.match(/^(\d{1,2}):(\d{2})(AM|PM)(?:-(\d{1,2}):(\d{2})(AM|PM))?$/);
-  if (!range) return time;
-  const [, startHour, startMinute, startPeriod, endHour, endMinute, endPeriod] = range;
-  const clock = (hour, minute) => `${Number(hour)}${minute === "00" ? "" : ":" + minute}`;
-  const start = clock(startHour, startMinute);
-  if (!endHour) return `${start} ${startPeriod}`;
-  const end = clock(endHour, endMinute);
-  return `${start}${startPeriod === endPeriod ? "" : " " + startPeriod}–${end} ${endPeriod}`;
-}
-
-function formatCopyCourts(courts) {
-  const numbered = { standard: [], shared: [] };
-  const other = [];
-  for (const court of courts) {
-    const match = court.match(/^(?:Ct|Court |Tennis )(\d+)( \(has Pickleball Courts\))?$/);
-    if (match) numbered[match[2] ? "shared" : "standard"].push(`Ct${match[1]}`);
-    else other.push(court === "N/A" ? "Court unspecified" : court);
-  }
-  const labels = [];
-  for (const [kind, group] of Object.entries(numbered)) {
-    if (!group.length) continue;
-    const numbers = compactCourtsDisplay(group).replaceAll("Ct", "").replaceAll("-", "–");
-    labels.push(`${group.length === 1 ? "Court" : "Courts"} ${numbers}${kind === "shared" ? " (shared)" : ""}`);
-  }
-  return labels.concat(other).join(", ");
-}
-
-function buildCopyText(day, date) {
-  const rows = visibleRowsForDate(day, date);
-  const byLocation = new Map();
-  for (const row of bookingRows(rows)) {
-    if (!row.Time) continue;
-    if (!byLocation.has(row.Location)) byLocation.set(row.Location, new Map());
-    const times = byLocation.get(row.Location);
-    const partial = row.Status === "partially available";
-    for (const time of row.Time.split(/,\s*/).filter(Boolean)) {
-      const key = `${time}|${partial}`;
-      if (!times.has(key)) times.set(key, { time, partial, courts: new Set() });
-      times.get(key).courts.add(row.Court);
-    }
-  }
-
-  const sections = [...byLocation.keys()].sort().map(location => {
-    const entries = [...byLocation.get(location).values()]
-      .sort((a, b) => (parseTimeToHours(a.time) ?? 0) - (parseTimeToHours(b.time) ?? 0));
-    const lines = entries.map(({ time, courts, partial }) =>
-      `• ${formatCopyTime(time)} — ${formatCopyCourts(courts)}${partial ? " (partially available)" : ""}`
-    );
-    return [location, ...lines].join("\n");
-  });
-  if (!sections.length) {
-    if (!city.emptyMessage || !rows.length) return "";
-    sections.push(city.emptyMessage);
-  }
-  const title = isPaloAlto() ? "Palo Alto tennis unavailable times"
-    : isRecCity() ? `${city.exportName} tennis reservations` : "SNV LT 教练占场信息";
-  const label = `${day.slice(0, 3)} ${shortDate(date)} · PT`;
-  return `${title} · ${label}\n\n${sections.join("\n\n")}`;
-}
+// ---------- Clipboard and toast ----------
 
 // Clipboard API first; fall back to a hidden textarea for in-app browsers (e.g. WeChat)
 async function writeClipboardText(text) {
@@ -2569,7 +2107,16 @@ async function writeClipboardText(text) {
   return ok;
 }
 
-function showToast(el, ms) {
+const toastElement = document.createElement("div");
+toastElement.className = "toast";
+toastElement.setAttribute("role", "status");
+document.body.appendChild(toastElement);
+
+function showToast(text, ms) {
+  const el = toastElement;
+  // An open panel covers the rest of the page, so the message has to sit inside it
+  (document.querySelector("dialog[open]") || document.body).appendChild(el);
+  el.textContent = text;
   el.style.opacity = 1;
   clearTimeout(el._hideTimer);
   el._hideTimer = setTimeout(() => { el.style.opacity = 0; }, ms);
@@ -2578,41 +2125,6 @@ function showToast(el, ms) {
 function filterNote() {
   const shown = shownLocationCount();
   return shown === locationNames().length ? "" : ` (${shown} of ${locationNames().length} parks)`;
-}
-
-async function copyScheduleText() {
-  const copyToast = document.getElementById("copy-toast");
-  const date = state.day ? selectedDate(state.day) : "";
-  const text = date ? buildCopyText(state.day, date) : "";
-  if (!text) {
-    copyToast.textContent = "Nothing to copy for this date";
-    showToast(copyToast, 2000);
-    return;
-  }
-  if (await writeClipboardText(text)) {
-    copyToast.textContent = `Copied ${shortDate(date)}${filterNote()} ✅`;
-    showToast(copyToast, 1800);
-  } else {
-    copyToast.textContent = "Copy failed ❌";
-    showToast(copyToast, 2000);
-  }
-}
-
-// Render the export-quality plot into an offscreen canvas so the on-screen plot is untouched
-function blockPlotMessage(day, date) {
-  if (!city.emptyMessage) return undefined;
-  return visibleRowsForDate(day, date).length ? city.emptyMessage : "No schedule data for the selected parks.";
-}
-
-function renderExportPlotBlob(day, date) {
-  const exportCanvas = document.createElement('canvas');
-  drawSchedulePlot(exportCanvas, buildCourtRows(day, date), {
-    width: 800, pixelRatio: 2, theme: 'light', title: `${city.exportName} · ${day} ${date}`,
-    emptyMessage: blockPlotMessage(day, date)
-  });
-  return new Promise((resolve, reject) => {
-    exportCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Canvas export failed')), 'image/png');
-  });
 }
 
 function downloadBlob(blob, filename) {
@@ -2624,44 +2136,6 @@ function downloadBlob(blob, filename) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function copyPlotToClipboard() {
-  const day = state.day;
-  const date = day ? selectedDate(day) : "";
-  if (!date) return;
-
-  const plotToast = document.getElementById("plot-toast");
-  plotToast.textContent = "Copying image…";
-  showToast(plotToast, 10000);
-
-  const blobPromise = renderExportPlotBlob(day, date);
-  const d = parseDateStr(date);
-  const filename = `${city.exportName.replaceAll(" ", "_")}_${day}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.png`;
-
-  // Safari requires the ClipboardItem to be created synchronously inside the user
-  // gesture, with the blob supplied as a promise. Chrome/Edge accept this form too.
-  if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
-      plotToast.textContent = `Image ${shortDate(date)} copied ✅`;
-      showToast(plotToast, 1500);
-      return;
-    } catch (err) {
-      console.warn('Clipboard image write failed, falling back to download:', err);
-    }
-  }
-
-  // Fallback: download the PNG (also the only option on Firefox and some Android browsers)
-  try {
-    downloadBlob(await blobPromise, filename);
-    plotToast.textContent = "Clipboard unavailable, image downloaded 📥";
-    showToast(plotToast, 2500);
-  } catch (err) {
-    console.error('Plot export failed:', err);
-    plotToast.textContent = "Copy failed ❌";
-    showToast(plotToast, 2000);
-  }
 }
 
 // ---------- Status line ----------
@@ -2690,155 +2164,127 @@ function renderStatus() {
 
 // ---------- Wiring (runs once) ----------
 
-// The day bar is sticky, so measure where it sits from the controls above it
-function dayBarTop() {
-  const panel = document.getElementById("filter-panel");
-  const above = panel.hidden ? document.querySelector(".controls") : panel;
-  return above.getBoundingClientRect().bottom + window.scrollY;
-}
-document.getElementById("tab-buttons").addEventListener("click", event => {
-  const btn = event.target.closest("button[data-day]");
-  if (!btn) return;
-  showDay(btn.dataset.day);
-  // If scrolled down, jump back so the new day's schedule starts just under the day bar
-  const barTop = dayBarTop();
-  if (window.scrollY > barTop) window.scrollTo({ top: barTop });
-});
+pressOne("data-view", view);
+pressOne("data-span", span);
 
-document.getElementById("table-view-btn").addEventListener("click", () => { setView("table"); storageSet(VIEW_KEY, "table"); });
-document.getElementById("plot-view-btn").addEventListener("click", () => { setView("plot"); storageSet(VIEW_KEY, "plot"); });
-document.getElementById("date-prev").addEventListener("click", () => stepDate(-1));
-document.getElementById("date-next").addEventListener("click", () => stepDate(1));
-// Copies whatever is on screen: the text in Table view, the image in Plot view
-document.getElementById("copy-button").addEventListener("click", () => {
-  if (view === "plot" && state.rows.length > 0) copyPlotToClipboard();
-  else copyScheduleText();
-});
-document.getElementById("update-status").addEventListener("click", refresh);
-
-// Share sheet on phones (straight to Messages, WeChat, …); Copy stays as it was
-async function shareCurrent() {
-  const day = state.day;
-  const date = day ? selectedDate(day) : "";
-  if (!date) return;
-  const toast = document.getElementById("copy-toast");
-  try {
-    if (view === "plot" && state.rows.length > 0) {
-      const blob = await renderExportPlotBlob(day, date);
-      const file = new File([blob], "schedule.png", { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file] });
-        return;
-      }
-    }
-    const text = buildCopyText(day, date);
-    if (!text) {
-      toast.textContent = "Nothing to share for this date";
-      showToast(toast, 2000);
-      return;
-    }
-    await navigator.share({ text });
-  } catch (err) {
-    if (err && err.name === "AbortError") return;
-    console.warn("Share failed:", err);
-    toast.textContent = "Share unavailable, use Copy";
-    showToast(toast, 2000);
+document.addEventListener("click", event => {
+  const hit = selector => event.target.closest(selector);
+  let el;
+  if (hit("[data-close]")) return event.target.closest("dialog").close();
+  if (event.target.localName === "dialog") {
+    // Only a tap outside the panel closes it, not one on its own padding
+    const box = event.target.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) event.target.close();
+    return;
   }
+  if ((el = hit("[data-star]"))) return toggleStar(el.dataset.star, el.closest("dialog") ? "#park-dialog" : "#schedule");
+  if ((el = hit("[data-park]"))) { renderParkDialog(el.dataset.park); return openDialog("park-dialog"); }
+  if ((el = hit("[data-view]"))) {
+    view = el.dataset.view;
+    storageSet(VIEW_KEY, view);
+    pressOne("data-view", view);
+    return renderDay();
+  }
+  if ((el = hit("[data-span]"))) { span = el.dataset.span; pressOne("data-span", span); return renderDay(); }
+  if ((el = hit("[data-date]"))) {
+    state.date = el.dataset.date;
+    pressOne("data-date", state.date);
+    renderDay();
+    // If scrolled down, go back up so the new day starts at its first park
+    const top = document.querySelector(".topbar").offsetHeight;
+    if (window.scrollY > top) window.scrollTo({ top });
+    return;
+  }
+  if ((el = hit("[data-city]"))) { document.getElementById("city-dialog").close(); return switchCity(el.dataset.city); }
+  if ((el = hit("button[data-theme-pref]"))) {
+    try { localStorage.setItem("theme", el.dataset.themePref); } catch (e) { /* not critical */ }
+    return applyTheme(el.dataset.themePref);
+  }
+  if ((el = hit("[data-parks]"))) {
+    if (el.dataset.parks === "all") return setHidden([]);
+    if (!state.starred.size) return showToast("Star a park first", 1800);
+    return setHidden(locationNames().filter(location => !state.starred.has(location)));
+  }
+  if ((el = hit("[data-share-as]"))) { shareAs = el.dataset.shareAs; return renderShare(); }
+  if ((el = hit("[data-share-span]"))) { shareSpan = el.dataset.shareSpan; return renderShare(); }
+});
+
+document.getElementById("park-chips").addEventListener("change", event => {
+  const hidden = new Set(state.hidden);
+  if (event.target.checked) hidden.delete(event.target.value); else hidden.add(event.target.value);
+  setHidden(hidden);
+});
+document.getElementById("show-all").addEventListener("click", () => setHidden([]));
+document.getElementById("update-status").addEventListener("click", refresh);
+document.getElementById("options-button").addEventListener("click", () => openDialog("options-dialog"));
+document.getElementById("share-button").addEventListener("click", () => {
+  shareSpan = span;
+  renderShare();
+  openDialog("share-dialog");
+});
+document.getElementById("copy-button").addEventListener("click", copyShared);
+if (typeof navigator.share === "function") {
+  const send = document.getElementById("send-button");
+  send.hidden = false;
+  send.addEventListener("click", sendShared);
 }
-if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
-  const shareButton = document.getElementById("share-button");
-  shareButton.hidden = false;
-  shareButton.addEventListener("click", shareCurrent);
-}
-
-document.getElementById("filter-toggle").addEventListener("click", () => {
-  const panel = document.getElementById("filter-panel");
-  panel.hidden = !panel.hidden;
-  document.getElementById("filter-toggle").setAttribute("aria-expanded", String(!panel.hidden));
+document.getElementById("city-button").addEventListener("click", () => {
+  document.getElementById("city-options").innerHTML = Object.entries(cities).map(([key, config]) =>
+    `<button type="button" data-city="${key}" aria-pressed="${config === city}">${config.name}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>`).join("");
+  openDialog("city-dialog");
 });
-document.getElementById("filter-all").addEventListener("click", () => {
-  state.hidden.clear();
-  applyFilterChange();
-});
-document.getElementById("filter-none").addEventListener("click", () => {
-  locationNames().forEach(loc => state.hidden.add(loc));
-  applyFilterChange();
-});
-
-let resizeTimeout;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimeout);
-  resizeTimeout = setTimeout(() => {
-    if (view === "plot") createPlot();
-  }, 250);
-});
-
-["table-container", "filter-chips"].forEach(id => {
-  document.getElementById(id).addEventListener("click", event => {
-    const star = event.target.closest("[data-star]");
-    if (star) toggleStar(star.dataset.star, `#${id}`);
+[["dates-back", -1], ["dates-forward", 1]].forEach(([id, direction]) => {
+  document.getElementById(id).addEventListener("click", () => {
+    const strip = document.getElementById("dates");
+    strip.scrollBy({ left: direction * strip.clientWidth, behavior: "smooth" });
   });
 });
 
+let resizeTimeout, lastWidth = window.innerWidth;
+window.addEventListener("resize", () => {
+  if (window.innerWidth === lastWidth) return; // phone toolbars only change the height
+  lastWidth = window.innerWidth;
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => { if (view === "plot") renderDay(); }, 200);
+});
+
 // Theme: Auto follows the system; Light and Dark are saved on this device
-applyTheme(document.documentElement.dataset.themePref || 'auto');
-document.getElementById('theme-toggle').addEventListener('click', () => {
-  const order = ['auto', 'light', 'dark'];
-  const next = order[(order.indexOf(document.documentElement.dataset.themePref || 'auto') + 1) % order.length];
-  try { localStorage.setItem('theme', next); } catch (e) {}
-  applyTheme(next);
-  if (view === "plot") createPlot();
-});
-prefersDark.addEventListener('change', () => {
-  applyTheme(document.documentElement.dataset.themePref || 'auto');
-  if (view === "plot") createPlot();
-});
+applyTheme(document.documentElement.dataset.themePref || "auto");
+prefersDark.addEventListener("change", () => applyTheme(document.documentElement.dataset.themePref || "auto"));
 
 // Coming back to the app (e.g. reopening the home-screen PWA) refreshes stale data
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.updatedAt && Date.now() - state.updatedAt > 5 * 60000) {
-    refresh();
-  }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.updatedAt && Date.now() - state.updatedAt > 5 * 60000) refresh();
 });
 
-// Every minute: roll over at midnight, move the "now" line, and age the status text
+// Every minute: roll over at midnight, move "now" along, and age the status text
 setInterval(() => {
   if (state.rows.length && startOfToday().getTime() !== state.renderedFor) {
     renderSchedule();
     if (city.emptyMessage) refresh();
-  } else if (state.rows.length && state.day) renderDay();
+  } else if (state.rows.length && state.date && isToday(state.date)) renderDay();
   renderStatus();
 }, 60000);
 
 function switchCity(key, forceRefresh = false) {
   const config = cities[key];
   if (config === city) return;
+  const date = state?.date;
   city = config;
   if (!cityStates.has(key)) cityStates.set(key, makeCityState(config));
   state = cityStates.get(key);
+  if (date) state.date = date; // stay on the same day when the new city has it
   storageSet(CITY_KEY, key);
 
-  document.getElementById("schedule-title").textContent = city.title;
+  document.getElementById("city-name").textContent = city.name;
+  document.getElementById("city-button").setAttribute("aria-label", `${city.name}, change city`);
   document.getElementById("schedule-source").href = city.sourceUrl;
-  const note = document.getElementById("schedule-note");
-  note.hidden = !city.note;
-  note.textContent = city.note || "";
-  document.getElementById("table-container").replaceChildren();
-  document.querySelectorAll("#city-switch button").forEach(button => {
-    const selected = button.dataset.city === key;
-    button.classList.toggle("active", selected);
-    button.setAttribute("aria-pressed", String(selected));
-    if (selected) button.scrollIntoView({ inline: "nearest", block: "nearest" });
-  });
+  document.getElementById("schedule-note").textContent = city.note;
   renderSchedule();
   renderStatus();
   if (forceRefresh || !state.updatedAt || state.offline || Date.now() - state.updatedAt > 5 * 60000) refresh();
 }
-
-document.getElementById("city-switch").addEventListener("click", event => {
-  const button = event.target.closest("button[data-city]");
-  if (button) switchCity(button.dataset.city);
-});
 
 const preferredCity = storageGet(CITY_KEY);
 switchCity(Object.hasOwn(cities, preferredCity) ? preferredCity : "sunnyvale", true);
@@ -2854,14 +2300,9 @@ switchCity(Object.hasOwn(cities, preferredCity) ? preferredCity : "sunnyvale", t
   });
   ["pointerup", "pointerleave", "pointercancel"].forEach(ev => title.addEventListener(ev, cancel));
   title.addEventListener("contextmenu", e => e.preventDefault());
-  title.style.webkitUserSelect = "none";
-  title.style.userSelect = "none";
-  title.style.webkitTouchCallout = "none";
 })();
 
 </script>
-<div id="copy-toast" class="copy-toast">Copied Text ✅</div>
-<div id="plot-toast" class="copy-toast">Copied Plot ✅</div>
 <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true"><span>↻</span></div>
 <script>
 // Pull to refresh: only when running as an installed app, which has no reload button
