@@ -851,8 +851,14 @@ function normalizeDateCell(dateValue) {
   if (mmdd) {
     const month = parseInt(mmdd[1], 10);
     const day = parseInt(mmdd[2], 10);
-    const yearRaw = mmdd[3] ? parseInt(mmdd[3], 10) : new Date().getFullYear();
-    const year = yearRaw < 100 ? yearRaw + 2000 : yearRaw;
+    let year = mmdd[3] ? parseInt(mmdd[3], 10) : null;
+    if (year === null) {
+      // No year typed: take the one that puts the date closest to now, so a "12/30" read in
+      // January stays last week and a "1/2" read in December is next week
+      const now = new Date();
+      const distance = y => Math.abs(new Date(y, month - 1, day) - now);
+      year = [-1, 0, 1].map(step => now.getFullYear() + step).sort((a, b) => distance(a) - distance(b))[0];
+    } else if (year < 100) year += 2000;
     return {
       dateStr: `${month}/${day}/${year}`,
       dateObj: new Date(year, month - 1, day)
