@@ -910,9 +910,16 @@ function fetchSheetRowsViaGviz(sheetName) {
     const callbackName = `__gviz_cb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
     const script = document.createElement("script");
     const cleanup = () => {
+      clearTimeout(timer);
       delete window[callbackName];
       if (script.parentNode) script.parentNode.removeChild(script);
     };
+    // A sheet that never answers must not leave the whole schedule loading
+    const timer = setTimeout(() => {
+      cleanup();
+      window[callbackName] = () => delete window[callbackName]; // a late answer is ignored
+      reject(new Error(`Timed out loading ${sheetName}`));
+    }, 12000);
 
     window[callbackName] = (response) => {
       cleanup();
