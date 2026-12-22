@@ -1,7 +1,7 @@
 name: Schedule snapshot
 
-# 6am, 12pm, 4pm Pacific. Cron is UTC, so each slot is listed for both
-# PDT and PST; the script skips whichever run isn't on the slot hour.
+# Around 6am, 12pm and 4pm Pacific. Cron is UTC, so each time is listed for both
+# PDT and PST. GitHub often starts these hours late, so every run records.
 on:
   schedule:
     - cron: "5 13,14,19,20,23,0 * * *"

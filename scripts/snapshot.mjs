@@ -9,7 +9,6 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const TZ = "America/Los_Angeles";
-const SLOTS = [6, 12, 16];
 const DATA = "data";
 const BOOKING_COLS = ["date", "location", "court", "start", "end", "hours", "raw_time", "added_at", "removed_at"];
 const CHANGE_COLS = ["snapshot_at", "change", "date", "location", "court", "start", "end", "hours", "same_day", "days_ahead"];
@@ -22,12 +21,6 @@ function localParts(d = new Date()) {
   return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, stamp: `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}` };
 }
 const now = localParts();
-
-// Cron fires at both PST and PDT offsets; keep only the run that lands on a slot hour
-if (process.env.GITHUB_EVENT_NAME === "schedule" && !SLOTS.includes(now.hour)) {
-  console.log(`Local hour ${now.hour} is not a snapshot slot; skipping.`);
-  process.exit(0);
-}
 
 // ---- load the app's parser out of index.html ----
 const html = fs.readFileSync("index.html", "utf8");
