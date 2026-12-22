@@ -553,12 +553,10 @@ function processTimeRange(timeRange, contextPeriod = null) {
     const hasEndExplicitPeriod = /[AP]M?\b/i.test(parts[1]);
     let endContextPeriod = hasEndExplicitPeriod ? null : startPeriod;
     
-    // Special case: if start time is 10:30AM and end time is 12:00, it should be 12:00PM (noon)
-    if (startTime === '10:30AM' && parts[1].trim() === '12:00') {
-      endContextPeriod = 'PM';
-    }
-    // More generally: if start is AM and end hour is 12, it should be PM (noon)
-    else if (startPeriod === 'AM' && parts[1].trim().startsWith('12:')) {
+    // After an AM start, an unmarked end of 12, or one earlier than the start, is PM
+    // ("9am-12", "9am-1")
+    const typedEnd = parseInt(parts[1], 10);
+    if (startPeriod === 'AM' && !hasEndExplicitPeriod && (typedEnd === 12 || typedEnd < parseInt(parts[0], 10))) {
       endContextPeriod = 'PM';
     }
     
@@ -637,29 +635,16 @@ function processTimeRange(timeRange, contextPeriod = null) {
 function processTime(timeStr) {
   if (!timeStr) return '';
   
-  // Clean the input: remove trailing commas and extra whitespace.
-  // A semicolon between digits is a typo for a colon ("1;30pm"); fix it before we
-  // split on semicolons as a range separator below.
-  timeStr = timeStr.replace(/(\d);(\d)/g, '$1:$2').replace(/,\s*$/, '').trim();
+  // The sheet is typed by hand. Tidy the usual variants so no booking is silently dropped.
+  timeStr = timeStr
+    .replace(/(\d)[;.](\d\d)(?!\d)/g, '$1:$2')            // "6.30" and "1;30" mean 6:30 and 1:30
+    .replace(/\s*-\s*/g, '-')                              // "4 - 5"
+    .replace(/(\d)\s+([ap]\.?m\.?)(?![a-z])/gi, '$1$2');    // "7:30 pm"
 
-  // Split by commas, semicolons, ampersands, OR spaces for multiple time ranges
-  // We'll use a regex to properly split by commas, semicolons, ampersands, or spaces that aren't part of time values
-  // Split by spaces only if they separate complete time ranges (containing hyphens)
-  let timeRanges;
-  
-  // Check if this looks like space-separated multiple time ranges
-  // Pattern: multiple parts separated by spaces, each containing a hyphen
-  const spaceSeparatedParts = timeStr.split(/\s+/).filter(part => part.trim());
-  const hasMultipleTimeRanges = spaceSeparatedParts.length > 1 && 
-                               spaceSeparatedParts.every(part => part.includes('-'));
-  
-  if (hasMultipleTimeRanges) {
-    // Split by spaces for multiple time ranges like "4:00pm-4:30pm 5:30-6:30pm"
-    timeRanges = spaceSeparatedParts;
-  } else {
-    // Use original splitting for commas, semicolons, ampersands
-    timeRanges = timeStr.split(/[,;&]\s*/).filter(range => range.trim());
-  }
+  // Ranges are separated by commas, semicolons, "&", "/", or just a space before the next range
+  const timeRanges = timeStr
+    .split(/[,;&]|\/(?=\s*\d[\d:]*(?:[ap]\.?m?\.?)?-)|\s+(?=\d{1,2}(?::\d\d)?(?:[ap]\.?m?\.?)?-)/i)
+    .filter(range => /\d/.test(range));
   
   // Process each time range independently first to check for explicit periods
   const processedRanges = [];
@@ -1111,7 +1096,9 @@ function parseSheetRows(sheetName, rows) {
 
     const dayCandidate = cells[0]?.v ?? cells[0]?.f ?? "";
     const dateCandidate = cells[1]?.v ?? cells[1]?.f ?? null;
-    const timeCandidate = cells[2]?.v ?? cells[2]?.f ?? "";
+    // Sheets can turn a typed "4-5" into a date; the shown text is what was typed
+    const timeValue = /^Date\(/.test(cells[2]?.v) ? null : cells[2]?.v;
+    const timeCandidate = timeValue ?? cells[2]?.f ?? "";
     const courtCandidate = cells[3]?.f ?? cells[3]?.v ?? "";
 
     const dayCell = (dayCandidate || "").toString().trim();
@@ -1133,7 +1120,8 @@ function parseSheetRows(sheetName, rows) {
       rawCourt = "N/A";
     }
 
-    const normalizedTime = processTime(rawTime);
+    // A time that can't be read is shown as typed: dropping it would make the court look free
+    const normalizedTime = processTime(rawTime) || (/\d/.test(rawTime) ? rawTime : "");
     if (!normalizedTime) return;
 
     processCourt(rawCourt).forEach(court => {
