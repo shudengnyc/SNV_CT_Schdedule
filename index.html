@@ -1091,7 +1091,7 @@ const shownLocationCount = () => locationNames().filter(loc => !state.hidden.has
 // A mistyped year in the sheet (e.g. 1956) would strand the booking; read it as this year
 function fixYear(dateStr) {
   const [month, day, year] = dateStr.split("/").map(Number);
-  const thisYear = startOfToday().getFullYear();
+  const thisYear = new Date().getFullYear(); // no helpers: scripts/snapshot.mjs runs this on its own
   return Math.abs(year - thisYear) > 1 ? `${month}/${day}/${thisYear}` : dateStr;
 }
 
@@ -1492,16 +1492,18 @@ function chartHtml(courts, scale, nowHour) {
     const draw = () => drawn.map(slot => {
       const { start, end } = slot;
       const pixels = (Math.min(to, end) - Math.max(from, start)) * hourWidth;
-      const inside = slot.startOnly ? slot.text : `${shortHour(start)}–${shortHour(end)}`;
+      // A bar cut off at the left edge says when it ends: "9–5" would read as starting at 9 PM
+      const cut = !slot.startOnly && start < from;
+      const inside = slot.startOnly ? slot.text : cut ? `until ${shortHour(end)}` : `${shortHour(start)}–${shortHour(end)}`;
       let text = "", two = false, hint = "";
       if (!listed && pixels >= inside.length * 7.2 + 4) text = inside;
-      else if (!listed && !slot.startOnly && pixels >= 30) { text = `${shortHour(start)}–\n${shortHour(end)}`; two = true; }
+      else if (!listed && !slot.startOnly && pixels >= (cut ? 36 : 30)) { text = cut ? `until\n${shortHour(end)}` : `${shortHour(start)}–\n${shortHour(end)}`; two = true; }
       else if (!listed) {
         // Too thin for its time: print it beside the bar when that space is clear
         const need = 84 / hourWidth, after = start < from || end + need <= to;
         const a = after ? end : start - need, b = a + need;
         if (a >= from && b <= to && !drawn.some(other => other !== slot && other.start < b && other.end > a)) {
-          const words = slot.startOnly ? slot.text : start < from ? `until ${shortHour(end)}` : end > to ? `from ${shortHour(start)}` : inside;
+          const words = slot.startOnly ? slot.text : cut ? inside : end > to ? `from ${shortHour(start)}` : inside;
           hint = `<div class="bar hint" style="${place(a, b)}">${escapeHtml(words)}</div>`;
         } else unlabelled = true;
       }
