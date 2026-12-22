@@ -1038,6 +1038,7 @@ function makeCityState(config) {
   const rows = Array.isArray(cached?.rows) && cached.savedAt ? cached.rows : [];
   return {
     rows,
+    posted: cached?.posted || {},
     signature: rows.length ? JSON.stringify(rows) + "#" : "",
     failedSheets: [],
     staleLocations: [],
@@ -1152,6 +1153,12 @@ function parseSheetRows(sheetName, rows) {
   return out;
 }
 
+// Dates a sheet has a row for, booked or not. Without one, nobody has filled in that day yet
+function postedDates(rows) {
+  const dates = (rows || []).map(row => normalizeDateCell(row?.c?.[1]?.v ?? row?.c?.[1]?.f ?? null));
+  return [...new Set(dates.filter(Boolean).map(date => fixYear(date.dateStr)))];
+}
+
 function sortRows(rows) {
   return rows.sort((a, b) => {
     if (weekdayOrder[a.Day] !== weekdayOrder[b.Day])
@@ -1170,6 +1177,7 @@ async function fetchSunnyvaleSchedule() {
     courtSheetTabs.map(sheetName => fetchSheetRowsViaGviz(sheetName))
   );
   const rows = [];
+  const posted = {};
   const failed = [];
   let firstError = "";
   results.forEach((result, i) => {
@@ -1181,6 +1189,7 @@ async function fetchSunnyvaleSchedule() {
       return;
     }
     rows.push(...parseSheetRows(sheetName, result.value));
+    posted[normalizeLocationName(sheetName)] = postedDates(result.value);
   });
 
   // Drop exact duplicates (same day/date/location/court/time)
@@ -1191,7 +1200,7 @@ async function fetchSunnyvaleSchedule() {
     seen.add(key);
     return true;
   });
-  return { rows: unique, failed, firstError };
+  return { rows: unique, posted, failed, firstError };
 }
 
 function recTime(value) {
@@ -1297,7 +1306,7 @@ async function refresh() {
   target.loading = true;
   renderStatus();
   try {
-    const { rows, failed, firstError, updatedAt } = await config.load();
+    const { rows, posted: loadedPosted = {}, failed, firstError, updatedAt } = await config.load();
 
     if (failed.length === config.locations.length) {
       target.offline = true;
@@ -1315,17 +1324,19 @@ async function refresh() {
     const carried = target.rows.filter(row => failedSet.has(row.Location));
     const carriedLocations = new Set(carried.map(row => row.Location));
     const merged = sortRows(rows.concat(carried));
-    const signature = JSON.stringify(merged) + "#" + failed.join(",");
+    const posted = { ...target.posted, ...loadedPosted };
+    const signature = JSON.stringify([merged, posted]) + "#" + failed.join(",");
 
     target.offline = false;
     target.updatedAt = updatedAt ?? Date.now();
     target.staleLocations = failed.filter(loc => carriedLocations.has(loc));
     target.failedSheets = failed.filter(loc => !carriedLocations.has(loc));
     target.fatalError = merged.length ? "" : `No schedule entries were found in ${config.sourceName}.`;
-    if (failed.length === 0 && merged.length) storageSet(config.cacheKey, { savedAt: target.updatedAt, rows: merged });
+    if (failed.length === 0 && merged.length) storageSet(config.cacheKey, { savedAt: target.updatedAt, rows: merged, posted });
 
     if (signature !== target.signature || !merged.length) {
       target.rows = merged;
+      target.posted = posted;
       target.signature = signature;
       if (target === state) renderSchedule();
     }
@@ -1393,6 +1404,7 @@ function courtLabel(court) {
 
 const inSpan = (slot, key) => key === "all" || Number.isNaN(slot.start) || (slot.end > 15 && slot.start < 22);
 
+const NOT_POSTED = "Not posted yet";
 // All visible parks for a date: each court with its separate bookings, plus whether the source had any data
 function dayParks(date) {
   const byPark = new Map();
@@ -1408,8 +1420,11 @@ function dayParks(date) {
       if (!courts.has(row.Court)) courts.set(row.Court, new Map());
       slotsFromTime(row.Time, row.Status).forEach(slot => courts.get(row.Court).set(`${slot.text}|${slot.partial}`, slot));
     });
+    // A sheet with no dates at all is not in use, so there is nothing to wait for
+    const posted = state.posted[location] || [];
     const missing = state.failedSheets.includes(location) ? "Schedule unavailable"
-      : city.emptyMessage && !rows.length ? "No data for this date" : "";
+      : city.emptyMessage && !rows.length ? "No data for this date"
+      : !rows.length && posted.length && !posted.includes(date) && parseDateStr(date) >= startOfToday() ? NOT_POSTED : "";
     return {
       location, missing, starred: state.starred.has(location),
       courts: [...courts].map(([court, slots]) => ({
@@ -1571,7 +1586,8 @@ function renderDay() {
   const html = section("Starred", items.filter(({ park }) => park.starred))
     + section(some, rest.filter(({ courts }) => courts.length))
     + section(none, rest.filter(({ park, courts }) => !courts.length && !park.missing), { compact: true, cls: "free" })
-    + section("No schedule data", rest.filter(({ park, courts }) => !courts.length && park.missing), { compact: true });
+    + section(NOT_POSTED, rest.filter(({ park }) => park.missing === NOT_POSTED), { compact: true })
+    + section("No schedule data", rest.filter(({ park, courts }) => !courts.length && park.missing && park.missing !== NOT_POSTED), { compact: true });
 
   // A background refresh must not drop keyboard focus
   const focused = container.contains(document.activeElement) ? { ...document.activeElement.dataset } : {};
@@ -1729,12 +1745,12 @@ function renderParkDialog(location) {
 
 function shareText(date, key) {
   const parks = dayParks(date);
-  const sections = [], quiet = [], missing = [];
+  const sections = [], quiet = [], notPosted = [], missing = [];
   let anyShared = false;
   parks.forEach(park => {
     const courts = shownCourts(park, key);
     const shortName = park.location.replace(/ Park$/, "");
-    if (!courts.length) { (park.missing ? missing : quiet).push(shortName); return; }
+    if (!courts.length) { (park.missing === NOT_POSTED ? notPosted : park.missing ? missing : quiet).push(shortName); return; }
     if (courts.some(court => court.label.shared)) anyShared = true;
     sections.push([park.location, ...courtLines(courts).map(line => {
       const name = line.numbers.length ? `${line.numbers.length > 1 ? "Courts" : "Court"} ${line.numbers.join(", ")}` : line.text === "Any court" ? "Court not listed" : line.text;
@@ -1745,13 +1761,15 @@ function shareText(date, key) {
     : isRecCity() ? `${city.exportName} tennis reservations` : "SNV LT 教练占场";
   const heading = `${title}\n${dayName(date).slice(0, 3)} ${shortDate(date)}, ${spanLabel(key)}`;
   if (quiet.length) sections.push(`${city.emptyMessage ? words().none : "无占场 No bookings"}\n${quiet.join(", ")}`);
+  if (notPosted.length) sections.push(`未更新 ${NOT_POSTED}\n${notPosted.join(", ")}`);
   if (missing.length) sections.push(`Schedule unavailable\n${missing.join(", ")}`);
   if (anyShared) sections.push("* Shared with pickleball");
   return [heading, ...sections].join("\n\n");
 }
 
 function shareImage(date, key) {
-  const rows = dayParks(date).flatMap(park => shownCourts(park, key).map(court => ({
+  const parks = dayParks(date);
+  const rows = parks.flatMap(park => shownCourts(park, key).map(court => ({
     location: park.location, court: court.court,
     label: `${park.location.replace(/ Park$/, "")}${court.label.short === "Any" ? "" : ` · ${court.label.short}`}`,
     timeRanges: court.slots.filter(slot => !Number.isNaN(slot.start)).map(slot => ({
@@ -1761,7 +1779,7 @@ function shareImage(date, key) {
   const canvas = document.createElement("canvas");
   drawSchedulePlot(canvas, rows, {
     width: 800, pixelRatio: 2, theme: "light", title: `${city.exportName} · ${dayName(date)} ${shortDate(date)}, ${spanLabel(key)}`,
-    emptyMessage: `${words().none} ${spanLabel(key)}`
+    emptyMessage: parks.length && parks.every(park => park.missing === NOT_POSTED) ? NOT_POSTED : `${words().none} ${spanLabel(key)}`
   });
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image export failed")), "image/png");
