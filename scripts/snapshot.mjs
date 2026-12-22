@@ -34,7 +34,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const pick = (re) => { const m = html.match(re); if (!m) throw new Error(`index.html: missing ${re}`); return m[0]; };
 const fnNames = ["processCourt", "cleanSingleTime", "format24to12Hour", "processTimeRange", "processTime",
   "parseTimeToHours", "extractTimeRanges", "normalizeDay", "normalizeLocationName", "excelSerialToDate",
-  "normalizeDateCell", "normalizeRawTimeValue", "parseSheetRows"];
+  "normalizeDateCell", "normalizeRawTimeValue", "fixYear", "parseSheetRows"];
 const src = [
   pick(/const spreadsheetId = .*;/),
   pick(/const courtSheetTabs = \[[\s\S]*?\];/),
