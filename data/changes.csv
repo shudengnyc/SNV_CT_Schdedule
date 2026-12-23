@@ -1267,3 +1267,8 @@ snapshot_at,change,date,location,court,start,end,hours,same_day,days_ahead
 2026-12-22 11:52,added,2026-12-15,Fairwood Park,Ct1,16:00,17:15,1.25,,-7
 2026-12-22 11:52,added,2026-12-15,Fairwood Park,Ct1,17:30,18:30,1.00,,-7
 2026-12-22 11:52,added,2026-12-13,Fairwood Park,Ct1,10:00,12:00,2.00,,-9
+2026-12-22 16:22,added,2026-12-23,Mango,Ct6,14:45,17:45,3.00,,1
+2026-12-22 16:22,added,2026-12-22,Encinal Park,Ct1,15:00,21:00,6.00,Y,0
+2026-12-22 16:22,removed,2026-12-22,Encinal Park,Ct1,15:30,21:00,5.50,Y,0
+2026-12-22 16:22,removed,2026-12-22,Mango,Ct3,18:00,20:00,2.00,Y,0
+2026-12-22 16:22,removed,2026-12-23,Mango,Ct6,14:45,15:45,1.00,,1
