@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tennis Court Schedules</title>
+  <meta name="description" content="Which tennis courts are booked or free in Sunnyvale, Mountain View, Palo Alto and Belmont.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tennis Court Schedules">
+  <meta property="og:description" content="Which courts are booked or free in Sunnyvale, Mountain View, Palo Alto and Belmont.">
+  <meta property="og:url" content="https://shudengnyc.github.io/SNV_CT_Schdedule/">
+  <meta property="og:image" content="https://shudengnyc.github.io/SNV_CT_Schdedule/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
@@ -98,6 +105,13 @@
       font-size: 0.94rem; font-weight: 600; white-space: nowrap;
     }
     .seg [aria-pressed="true"] { background: var(--raised); }
+    .free-hours { flex: 1; max-width: 260px; display: flex; align-items: center; gap: 6px; }
+    .free-hours select {
+      flex: 1; min-width: 0; min-height: 50px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--track); color: var(--text);
+      font: inherit; font-size: 16px; font-weight: 600; text-align: center; text-align-last: center; -webkit-appearance: none; appearance: none; cursor: pointer;
+    }
+    .unsure { margin: 7px 0 0; font-size: 0.94rem; line-height: 1.4; color: var(--now-text); }
+    .free-note { margin: 0; padding: 12px 20px 0; font-size: 0.9rem; line-height: 1.45; color: var(--muted); }
     .ruler { position: relative; height: 28px; margin: 0 20px 0 56px; font-size: 0.875rem; font-weight: 600; }
     .ruler i { position: absolute; bottom: 0; width: 1.5px; height: 5px; background: var(--muted); }
     .ruler i.big { height: 9px; }
@@ -149,7 +163,7 @@
     .is-now { color: var(--now-text); }
     .is-past { color: var(--muted); }
     @media (min-width: 800px) {
-      .text-view .parks { display: grid; grid-template-columns: 1fr 1fr; }
+      .text-view .parks, .free-view .parks { display: grid; grid-template-columns: 1fr 1fr; }
     }
 
     /* Chart view */
@@ -249,6 +263,7 @@
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
+  <script>window.goatcounter = { path: path => path.split("?")[0] }; // links carry a city and date: count them as one page</script>
   <script data-goatcounter="https://shushu.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -273,10 +288,14 @@
       <div class="seg" role="group" aria-label="View">
         <button type="button" data-view="table">Text</button>
         <button type="button" data-view="plot">Chart</button>
+        <button type="button" data-view="free">Free</button>
       </div>
       <div id="hours-switch" class="seg" role="group" aria-label="Hours">
         <button type="button" data-span="evening">3–10 PM</button>
         <button type="button" data-span="all">All day</button>
+      </div>
+      <div id="free-switch" class="free-hours" role="group" aria-label="Free between" hidden>
+        <select id="free-from" aria-label="From"></select><span aria-hidden="true">–</span><select id="free-to" aria-label="To"></select>
       </div>
     </div>
     <div id="ruler" class="ruler" aria-hidden="true" hidden></div>
@@ -367,6 +386,11 @@ const courtSheetGids = {
   "Fairwood Park": 972547779,
   "Seven Seas": 1660808941
 };
+// How many courts each park has: the sheet only names the booked ones
+const sunnyvaleCourts = {
+  "Fremont High School": 7, "Mango": 6, "Serra Park": 4, "Ortega Park": 2, "Ponderosa Park": 2, "Washington Park": 2, "Braly Park": 2,
+  "Encinal Park": 2, "Orchard Gardens": 2, "Columbia Park": 2, "Lakewood Park": 2, "Fairwood Park": 2, "Seven Seas": 1
+};
 const sheetCsvUrl = sheetName =>
   `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv&gid=${courtSheetGids[sheetName]}`;
 
@@ -374,11 +398,12 @@ const sheetCsvUrl = sheetName =>
 function processCourt(courtValue) {
   const raw = (courtValue ?? "").toString().trim();
   if (!raw) return ["N/A"];
-  if (/^n\/?a$/i.test(raw)) return ["N/A"];
+  if (/^n\/?a$/i.test(raw) || /^\d+\s+courts?$/i.test(raw)) return ["N/A"]; // "6 courts" is how many, not which
 
   const cleaned = raw
     .toLowerCase()
     .replace(/\b(courts?|ct\.?)\b/g, "")
+    .replace(/\s*(?:[-\u2013\u2014~]|\b(?:to|thru|through)\b)\s*/g, "-") // "1 – 4", "1 to 4"
     .replace(/[^\d,\-\/&\s]/g, " ");
 
   const tokens = cleaned.split(/[,/&\s]+/).map(t => t.trim()).filter(Boolean);
@@ -1084,6 +1109,7 @@ function makeCityState(config) {
   return {
     rows,
     posted: cached?.posted || {},
+    noTime: cached?.noTime || {},
     signature: rows.length ? JSON.stringify(rows) + "#" : "",
     failedSheets: [],
     staleLocations: [],
@@ -1102,7 +1128,8 @@ const cityStates = new Map();
 let city;
 let state;
 const VIEW_KEY = "tennis-schedule-view";
-let view = storageGet(VIEW_KEY) === "plot" ? "plot" : "table";
+const savedView = storageGet(VIEW_KEY);
+let view = ["plot", "free"].includes(savedView) ? savedView : "table";
 
 function parseDateStr(dateStr) {
   const [month, day, year] = dateStr.split("/").map(Number);
@@ -1142,9 +1169,10 @@ function fixYear(dateStr) {
 }
 
 // Turn one sheet's rows into schedule rows (one per court). Adds to `posted` every date the sheet has
-// a row for, booked or not: without one, nobody has filled in that day yet.
+// a row for, booked or not: without one, nobody has filled in that day yet ("ongoing" for a tab that says so instead).
+// Adds to `noTime` the courts a team is down for without a time.
 // scripts/snapshot.mjs in the deployment repo runs this function on its own, so helpers stay inside.
-function parseSheetRows(sheetName, rows, posted = new Set()) {
+function parseSheetRows(sheetName, rows, posted = new Set(), noTime = []) {
   const out = [];
   if (!Array.isArray(rows)) return out;
   const location = normalizeLocationName(sheetName);
@@ -1222,6 +1250,7 @@ function parseSheetRows(sheetName, rows, posted = new Set()) {
       if (!isReal(date)) date = "";
     }
     if (!date && !typed.ongoing) date = day ? fromNeighbours(day, last, after)[0] || "" : last; // no date
+    if (typed.ongoing) posted.add("ongoing");
     if (typed.str) lastTyped = typed.str;
     last = date;
     if (!date) return;
@@ -1235,9 +1264,12 @@ function parseSheetRows(sheetName, rows, posted = new Set()) {
     let period = null, hour = 0; // "6-9pm" on one line, "9-10" on the next
     pairUp(timeCandidate, courtCandidate, cells[4]?.v ?? "").forEach(([timeCell, courtCell]) => {
       const rawTime = normalizeRawTimeValue(timeCell);
-      if (!rawTime || /^\d{4,}(\.\d+)?$/.test(rawTime)) return;
-      // A time that can't be read is shown as typed: dropping it would make the court look free
-      const normalizedTime = processTime(rawTime, period, hour) || (/\d/.test(rawTime) ? rawTime : "");
+      const team = String(cells[4]?.v ?? "").trim();
+      if (!rawTime && String(courtCell).trim() && team && !/^no\b/i.test(team)) processCourt(courtCell).forEach(court => noTime.push({ Date: date, Court: court }));
+      if (!rawTime || /^\d{5,}(\.\d+)?$/.test(rawTime)) return;
+      // A time that can't be read is shown as typed ("all day", "TBD"): dropping it would make the court look free
+      const nothing = /^(no|none|n\/?a|off|closed|cancel\w*|time)\b/i.test(rawTime) || !/[a-z\d]/i.test(rawTime);
+      const normalizedTime = processTime(rawTime, period, hour) || (nothing ? "" : rawTime);
       if (!normalizedTime) return;
       const previous = [...normalizedTime.matchAll(/(\d+):\d\d([AP]M)-/g)].at(-1);
       if (previous) { hour = parseInt(previous[1], 10); period = previous[2]; }
@@ -1277,7 +1309,7 @@ async function fetchSunnyvaleSchedule() {
     courtSheetTabs.map(sheetName => fetchSheetRows(sheetName))
   );
   const rows = [];
-  const posted = {};
+  const posted = {}, noTime = {};
   const failed = [];
   let firstError = "";
   results.forEach((result, i) => {
@@ -1288,20 +1320,21 @@ async function fetchSunnyvaleSchedule() {
       if (!firstError) firstError = result.reason?.message || "";
       return;
     }
-    const dates = new Set();
-    rows.push(...parseSheetRows(sheetName, result.value, dates));
+    const dates = new Set(), open = [];
+    rows.push(...parseSheetRows(sheetName, result.value, dates, open));
     posted[normalizeLocationName(sheetName)] = [...dates];
+    noTime[normalizeLocationName(sheetName)] = open;
   });
 
   // Drop exact duplicates (same day/date/location/court/time)
   const seen = new Set();
   const unique = rows.filter(item => {
     const key = `${item.Day}|${item.Date}|${item.Location}|${item.Court}|${item.Time}`;
-    if (seen.has(key)) return false;
+    if (seen.has(key) && item.Court !== "N/A") return false; // two bookings without a court are two courts
     seen.add(key);
     return true;
   });
-  return { rows: unique, posted, failed, firstError };
+  return { rows: unique, posted, noTime, failed, firstError };
 }
 
 function recTime(value) {
@@ -1407,7 +1440,7 @@ async function refresh() {
   target.loading = true;
   renderStatus();
   try {
-    const { rows, posted: loadedPosted = {}, failed, firstError, updatedAt } = await config.load();
+    const { rows, posted: loadedPosted = {}, noTime: loadedNoTime = {}, failed, firstError, updatedAt } = await config.load();
 
     if (failed.length === config.locations.length) {
       target.offline = true;
@@ -1426,18 +1459,20 @@ async function refresh() {
     const carriedLocations = new Set(carried.map(row => row.Location));
     const merged = sortRows(rows.concat(carried));
     const posted = { ...target.posted, ...loadedPosted };
-    const signature = JSON.stringify([merged, posted]) + "#" + failed.join(",");
+    const noTime = { ...target.noTime, ...loadedNoTime };
+    const signature = JSON.stringify([merged, posted, noTime]) + "#" + failed.join(",");
 
     target.offline = false;
     target.updatedAt = updatedAt ?? Date.now();
     target.staleLocations = failed.filter(loc => carriedLocations.has(loc));
     target.failedSheets = failed.filter(loc => !carriedLocations.has(loc));
     target.fatalError = merged.length ? "" : `No schedule entries were found in ${config.sourceName}.`;
-    if (failed.length === 0 && merged.length) storageSet(config.cacheKey, { savedAt: target.updatedAt, rows: merged, posted });
+    if (failed.length === 0 && merged.length) storageSet(config.cacheKey, { savedAt: target.updatedAt, rows: merged, posted, noTime });
 
     if (signature !== target.signature || !merged.length) {
       target.rows = merged;
       target.posted = posted;
+      target.noTime = noTime;
       target.signature = signature;
       if (target === state) renderSchedule();
     }
@@ -1451,13 +1486,21 @@ async function refresh() {
   } finally {
     target.loading = false;
     if (target === state) renderStatus();
+    // The day a link asked for is not there: say so, or today would be taken for it
+    if (target === state && linkedDate && target.rows.length) {
+      const asked = linkedDate;
+      linkedDate = "";
+      showToast(`No schedule for ${longDate(asked)} yet`, 3500);
+    }
   }
 }
 
 // ---------- One day, park by park ----------
 
-let span = "evening"; // the chart always opens on 3–10 PM
-const shownSpan = () => view === "plot" ? span : "all"; // the text list always covers the whole day
+const isWeekend = date => [0, 6].includes(parseDateStr(date).getDay());
+let spanChoice = ""; // until someone picks, the chart opens on 3–10 PM, and on weekends on the whole day
+const span = () => spanChoice || (state.date && isWeekend(state.date) ? "all" : "evening");
+const shownSpan = () => view === "plot" ? span() : "all"; // the text list always covers the whole day
 let shareAs = "text";
 let shareSpan = "evening";
 let shareBlob = null;
@@ -1523,7 +1566,7 @@ function dayParks(date) {
       slotsFromTime(row.Time, row.Status).forEach(slot => courts.get(row.Court).set(`${slot.text}|${slot.partial}`, slot));
     });
     // A sheet with no dates at all is not in use, so there is nothing to wait for
-    const posted = state.posted[location] || [];
+    const posted = (state.posted[location] || []).filter(day => day !== "ongoing");
     const missing = state.failedSheets.includes(location) ? "Schedule unavailable"
       : city.emptyMessage && !rows.length ? "No data for this date"
       : !rows.length && posted.length && !posted.includes(date) && parseDateStr(date) >= startOfToday() ? NOT_POSTED : "";
@@ -1587,7 +1630,7 @@ function textHtml(courts, nowHour) {
 // Hours across the chart, and how many pixels one hour gets on this screen
 function chartScale(parks) {
   let from = 15, to = 22;
-  if (span === "all") {
+  if (span() === "all") {
     const slots = parks.flatMap(park => park.courts.flatMap(court => court.slots)).filter(slot => !Number.isNaN(slot.start));
     from = Math.min(8, ...slots.map(slot => Math.floor(slot.start)));
     to = Math.max(23, ...slots.map(slot => Math.ceil(slot.end)));
@@ -1662,6 +1705,9 @@ function renderDay() {
   const container = document.getElementById("schedule");
   const date = state.date;
   if (!state.rows.length || !date) return;
+  syncAddress();
+  pressOne("data-span", span());
+  if (view === "free") return renderFree(container, date);
   const chart = view === "plot", hours = shownSpan();
   const parks = dayParks(date);
   const nowHour = isToday(date) ? pacificNow().hour : null;
@@ -1691,14 +1737,183 @@ function renderDay() {
     + section(NOT_POSTED, rest.filter(({ park }) => park.missing === NOT_POSTED), { compact: true })
     + section("No schedule data", rest.filter(({ park, courts }) => !courts.length && park.missing && park.missing !== NOT_POSTED), { compact: true });
 
+  showDay(container, chart ? "chart-view" : "text-view", html);
+  document.getElementById("shared-note").hidden = !anyShared;
+}
+
+function showDay(container, className, html) {
   // A background refresh must not drop keyboard focus
   const focused = container.contains(document.activeElement) ? { ...document.activeElement.dataset } : {};
-  container.className = chart ? "chart-view" : "text-view";
+  container.className = className;
   container.innerHTML = html || `<div class="notice">No parks selected. Choose some in Display options.</div>`;
   for (const key of ["star", "park"]) {
     if (focused[key]) container.querySelector(`[data-${key}="${CSS.escape(focused[key])}"]`)?.focus({ preventScroll: true });
   }
+}
+
+// ---------- Free courts ----------
+
+// What is left of the open hours inside from–to once the busy ones are taken out, in pieces of an hour or more
+function freeTimes(open, busy, from, to) {
+  const cut = (pieces, taken) => pieces.flatMap(({ start, end }) => [{ start, end: Math.min(end, taken.start) }, { start: Math.max(start, taken.end), end }])
+    .filter(piece => piece.end > piece.start);
+  const joined = [];
+  [...open].sort((a, b) => a.start - b.start).forEach(({ start, end }) => {
+    const last = joined.at(-1);
+    if (last && start <= last.end) last.end = Math.max(last.end, end);
+    else joined.push({ start, end });
+  });
+  const inside = joined.map(({ start, end }) => ({ start: Math.max(start, from), end: Math.min(end, to) })).filter(piece => piece.end > piece.start);
+  return busy.reduce(cut, inside).filter(piece => piece.end - piece.start >= Math.min(1, to - from));
+}
+
+// Notices on the sheet that are not bookings of a date. Mango's: the school's club has all six courts
+const standing = [{ location: "Mango", day: "Monday", since: "9/21/2026", start: 15.25, end: 16.5, text: "The school tennis club has priority Mondays 3:15–4:30 PM." }];
+
+// Each court's free time at a park, plus the bookings that could be on any of its courts
+function parkFree(location, date, from, to) {
+  const rows = state.rows.filter(row => row.Location === location && row.Date === date);
+  const known = city === cities.sunnyvale;
+  const courts = new Map(), unsure = [], notes = [];
+  const wide = slot => Number.isNaN(slot.start) ? { start: 0, end: 24 } : { start: slot.start, end: slot.startOnly ? 24 : slot.end };
+  if (known) for (let i = 1; i <= sunnyvaleCourts[location]; i++) courts.set(`Ct${i}`, { open: [{ start: 0, end: 24 }], busy: [] });
+  rows.forEach(row => {
+    const slots = slotsFromTime(row.Time, row.Status);
+    if (known && !courts.has(row.Court)) {
+      // "All", or a number this park does not have: "12" at a park with two courts is both of them. A blank is one court, unknown which
+      const digits = (row.Court.match(/\d/g) || []).map(digit => `Ct${digit}`);
+      const typed = row.Court === "N/A" && !/^(n\/?a)?$/i.test(row.RawCourt || "") ? [...courts.keys()] : digits.length && digits.every(court => courts.has(court)) ? digits : [];
+      if (!typed.length) return unsure.push(...slots);
+      return typed.forEach(court => courts.get(court).busy.push(...slots.map(wide)));
+    }
+    // The city calendar covers 8 AM to 10 PM
+    if (!courts.has(row.Court)) courts.set(row.Court, { open: isPaloAlto() ? [{ start: 8, end: 22 }] : [], busy: [] });
+    const court = courts.get(row.Court);
+    slots.forEach(slot => {
+      if (["Open", "Reservable"].includes(row.Status)) return court.open.push(slot);
+      // A time that can't be read could be any time, and "from 4 PM" has no end
+      court.busy.push(wide(slot));
+    });
+  });
+  standing.filter(item => item.location === location && item.start < to && item.end > from
+    && parseDateStr(date) >= parseDateStr(item.since) && expectedDays[parseDateStr(date).getDay()] === item.day).forEach(item => {
+    courts.forEach(court => court.busy.push({ start: item.start, end: item.end }));
+    notes.push(item.text);
+  });
+  const found = [...courts].map(([court, { open, busy }]) => {
+    const times = freeTimes(open, busy, from, to);
+    return { court, label: courtLabel(court), times, whole: times.some(({ start, end }) => start === from && end === to) };
+  }).sort((a, b) => courtNumber(a.court) - courtNumber(b.court));
+  // Coaches keep their row on days without a lesson, so a row without a time does not take the court, but it is worth saying
+  const blankTime = found.filter(({ court, times }) => times.length && (state.noTime?.[location] || []).some(row => row.Date === date && row.Court === court));
+  if (blankTime.length) notes.push(`A coach is down for Ct ${blankTime.map(({ label }) => label.number).join(", ")}, with no time given.`);
+  return {
+    notes, courts: found,
+    unsure: unsure.filter(slot => Number.isNaN(slot.start) || (slot.start < to && (slot.startOnly || slot.end > from)))
+  };
+}
+
+let freeChoice = null; // { from, to } once someone picks
+// Evenings on weekdays, mornings on weekends; today never before now
+function freeHours(date) {
+  if (freeChoice) return freeChoice;
+  const usual = isWeekend(date) ? 9 : 18;
+  const from = Math.min(21, isToday(date) ? Math.max(usual, Math.ceil(pacificNow().hour * 2) / 2) : usual);
+  return { from, to: Math.min(22, from + 2) };
+}
+
+const clockText = hour => `${shortHour(hour)} ${halfDay(hour)}`;
+function renderFreeHours({ from, to }) {
+  const fill = (id, first, last, chosen) => {
+    const hours = Array.from({ length: (last - first) * 2 + 1 }, (_, i) => first + i / 2);
+    const select = document.getElementById(id);
+    if (!select.options.length) select.innerHTML = hours.map(hour => `<option value="${hour}">${clockText(hour)}</option>`).join("");
+    select.value = String(chosen);
+  };
+  fill("free-from", 6, 21.5, from);
+  fill("free-to", 6.5, 22, to);
+}
+
+const freeNote = () => isRecCity() ? "Open or reservable on Rec.us. Someone may still be playing on an open court."
+  : isPaloAlto() ? "Not marked unavailable on the city calendar. Someone may still be playing."
+  : "No lesson or team on the sheet. Someone may still be playing.";
+
+function renderFree(container, date) {
+  renderRuler(null);
+  const chosen = freeHours(date);
+  renderFreeHours(chosen);
+  const { to } = chosen;
+  const from = isToday(date) ? Math.max(chosen.from, Math.min(to, pacificNow().hour)) : chosen.from; // the part already gone is not free
+  const over = from >= to || parseDateStr(date) < startOfToday();
+  // Nothing at all from a park's tab means nobody filled it in, not that its courts are free
+  const blank = park => city === cities.sunnyvale && !park.missing && !(state.posted[park.location] || []).length;
+  const items = dayParks(date).map(park => ({ park: blank(park) ? { ...park, missing: NOT_POSTED } : park, ...parkFree(park.location, date, from, to) }))
+    .sort((a, b) => b.park.starred - a.park.starred);
+  let anyShared = false;
+  const parkHtml = ({ park, courts, unsure, notes }) => {
+    const all = !unsure.length ? "Free" : `Free, except ${unsure.length === 1 ? "one" : unsure.length}`;
+    const free = courts.filter(court => court.times.length);
+    if (free.some(court => court.label.shared)) anyShared = true;
+    const lines = courtLines(free.map(({ label, times, whole }) => ({
+      label, slots: whole ? [{ text: all, whole }] : times.map(({ start, end }) => ({ text: timeText(start, end) }))
+    }))).sort((a, b) => Boolean(b.slots[0].whole) - Boolean(a.slots[0].whole));
+    const other = unsure.map(slot => `<p class="unsure">One court is booked ${escapeHtml(slot.text)}, but the sheet doesn't say which.</p>`).concat(notes.map(note => `<p class="unsure">${escapeHtml(note)}</p>`));
+    return `<article class="park" aria-label="${escapeHtml(park.location)}"><div class="park-head">${parkHeadHtml(park.location)}</div><dl class="lines">${lines.map(line =>
+      `<div class="line"><dt>${escapeHtml(line.numbers.length ? `Ct ${line.numbers.join(", ")}` : line.text)}</dt><dd class="free">${line.slots.map(slot => `<span>${escapeHtml(slot.text)}</span>`).join("")}</dd></div>`).join("")}</dl>${other.join("")}</article>`;
+  };
+  const section = (title, list, compact, cls = "") => !list.length ? "" :
+    `<section><div class="group-head"><h2 class="${cls}">${title}</h2><span>${list.length} ${list.length === 1 ? "park" : "parks"}</span></div>${compact
+      ? `<div class="compact">${list.map(({ park }) => `<div>${parkHeadHtml(park.location, true)}</div>`).join("")}</div>`
+      : `<div class="parks">${list.map(parkHtml).join("")}</div>`}</section>`;
+  const listed = items.filter(({ park }) => !park.missing);
+  // A booking without a court number could be on any court, so there must be more free courts than those
+  const whole = listed.filter(({ courts, unsure }) => courts.filter(court => court.whole).length > unsure.length);
+  const part = listed.filter(item => !whole.includes(item) && item.courts.some(court => court.times.length));
+  const hours = timeText(from, to);
+  const html = over ? `<div class="notice">That time has passed. Pick a later one.</div>` : !items.length ? "" : `<p class="free-note">${freeNote()}</p>`
+    + (whole.length ? "" : `<div class="notice">No court is free for all of ${hours}${listed.length < items.length ? " at the parks with a schedule" : ""}.</div>`)
+    + section(`Free ${hours}`, whole, false, "free")
+    + section("Maybe, or part of the time", part, false)
+    + section("No free court", listed.filter(item => !whole.includes(item) && !part.includes(item)), true)
+    + section(NOT_POSTED, items.filter(({ park }) => park.missing === NOT_POSTED), true)
+    + section("No schedule data", items.filter(({ park }) => park.missing && park.missing !== NOT_POSTED), true);
+  showDay(container, "free-view", html);
   document.getElementById("shared-note").hidden = !anyShared;
+}
+
+// ---------- Links ----------
+
+const isoDate = date => { const [m, d, y] = date.split("/"); return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; };
+const viewNames = { table: "text", plot: "chart", free: "free" };
+// A link that opens this city, day and view. The address bar leaves out today, so a saved page never opens on an old day
+function pageLink(withToday, hours = spanChoice) {
+  const query = new URLSearchParams({ city: Object.keys(cities).find(key => cities[key] === city) });
+  if (state.date && (withToday || !isToday(state.date))) query.set("date", isoDate(state.date));
+  query.set("view", viewNames[view]);
+  if (view === "plot" && hours) query.set("hours", hours);
+  if (view === "free" && (withToday || freeChoice)) { const { from, to } = freeHours(state.date); query.set("start", from); query.set("end", to); } // WeChat adds a "from" of its own
+  return `${location.origin}${location.pathname}?${query}`;
+}
+function syncAddress() {
+  const link = pageLink(false) + location.hash;
+  try { if (link !== location.href) history.replaceState(null, "", link); } catch (e) { /* not critical */ }
+}
+
+let linkedDate = ""; // the day a link asked for, until the schedule has it
+// Reads a link once at the start. It never changes the saved city or view
+function openLink() {
+  const query = new URLSearchParams(location.search);
+  const linkedView = Object.keys(viewNames).find(key => viewNames[key] === query.get("view"));
+  if (linkedView) view = linkedView;
+  if (["evening", "all"].includes(query.get("hours"))) spanChoice = query.get("hours");
+  const from = Number(query.get("start")), to = Number(query.get("end"));
+  if (from >= 6 && to <= 22 && to > from && Number.isInteger(from * 2) && Number.isInteger(to * 2)) freeChoice = { from, to };
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(query.get("date") || "");
+  if (day) {
+    const date = `${Number(day[2])}/${Number(day[3])}/${day[1]}`;
+    if (parseDateStr(date) >= startOfToday()) linkedDate = date;
+  }
+  return Object.hasOwn(cities, query.get("city")) ? query.get("city") : "";
 }
 
 // ---------- Dates ----------
@@ -1722,6 +1937,7 @@ function renderDates(keepScroll) {
   const strip = document.getElementById("dates");
   const today = startOfToday();
   const dates = scheduleDates();
+  if (dates.includes(linkedDate)) { state.date = linkedDate; linkedDate = ""; }
   if (!dates.includes(state.date)) {
     state.date = dates.find(date => parseDateStr(date) >= today) || dates.at(-1);
   }
@@ -1785,8 +2001,8 @@ function renderSchedule() {
 
 function renderSwitches() {
   pressOne("data-view", view);
-  pressOne("data-span", span);
   document.getElementById("hours-switch").hidden = view !== "plot";
+  document.getElementById("free-switch").hidden = view !== "free";
 }
 
 function pressOne(attribute, value) {
@@ -1851,14 +2067,22 @@ function renderParkDialog(location) {
 
 // ---------- Share ----------
 
+// The parks with no booking to show, by what that means
+function quietParks(parks, key) {
+  const quiet = [], notPosted = [], missing = [];
+  parks.filter(park => !shownCourts(park, key).length).forEach(park =>
+    (park.missing === NOT_POSTED ? notPosted : park.missing ? missing : quiet).push(park.location.replace(/ Park$/, "")));
+  return { quiet, notPosted, missing };
+}
+
 function shareText(date, key) {
   const parks = dayParks(date);
-  const sections = [], quiet = [], notPosted = [], missing = [];
+  const { quiet, notPosted, missing } = quietParks(parks, key);
+  const sections = [];
   let anyShared = false;
   parks.forEach(park => {
     const courts = shownCourts(park, key);
-    const shortName = park.location.replace(/ Park$/, "");
-    if (!courts.length) { (park.missing === NOT_POSTED ? notPosted : park.missing ? missing : quiet).push(shortName); return; }
+    if (!courts.length) return;
     if (courts.some(court => court.label.shared)) anyShared = true;
     sections.push([park.location, ...courtLines(courts).map(line => {
       const name = line.numbers.length ? `${line.numbers.length > 1 ? "Courts" : "Court"} ${line.numbers.join(", ")}` : line.text === "Any court" ? "Court not listed" : line.text;
@@ -1872,6 +2096,7 @@ function shareText(date, key) {
   if (notPosted.length) sections.push(`未更新 ${NOT_POSTED}\n${notPosted.join(", ")}`);
   if (missing.length) sections.push(`Schedule unavailable\n${missing.join(", ")}`);
   if (anyShared) sections.push("* Shared with pickleball");
+  sections.push(pageLink(true, key));
   return [heading, ...sections].join("\n\n");
 }
 
@@ -1882,11 +2107,22 @@ function shareImage(date, key) {
     label: `${park.location.replace(/ Park$/, "")}${court.label.short === "Any" ? "" : ` · ${court.label.short}`}`,
     timeRanges: court.slots.filter(slot => !Number.isNaN(slot.start)).map(slot => ({
       startTime: slot.start, endTime: slot.end, status: slot.partial ? "partially available" : "unavailable"
-    }))
+    })),
+    unread: court.slots.filter(slot => Number.isNaN(slot.start)).map(slot => slot.text).join(", ")
   })));
+  // Beside a bar there is no room for a time that can't be read: it goes under the chart
+  const also = rows.filter(row => row.unread && row.timeRanges.length).map(row => {
+    const line = `${row.label}, also: ${row.unread}`;
+    row.unread = "";
+    return line;
+  });
+  const { quiet, notPosted, missing } = quietParks(parks, key);
+  const notes = [[words().none, quiet], [NOT_POSTED, notPosted], ["Schedule unavailable", missing]]
+    .filter(([, names]) => names.length).map(([title, names]) => `${title}: ${names.join(", ")}`);
   const canvas = document.createElement("canvas");
   drawSchedulePlot(canvas, rows, {
-    width: 800, pixelRatio: 2, theme: "light", title: `${city.exportName} · ${dayName(date)} ${shortDate(date)}, ${spanLabel(key)}`,
+    width: 800, pixelRatio: 2, theme: "light", hours: key === "evening" ? [15, 22] : null,
+    notes: [...also, ...notes, `${location.host}${location.pathname}`], title: `${city.exportName} · ${dayName(date)} ${shortDate(date)}, ${spanLabel(key)}`,
     emptyMessage: parks.length && parks.every(park => park.missing === NOT_POSTED) ? NOT_POSTED : `${words().none} ${spanLabel(key)}`
   });
   return new Promise((resolve, reject) => {
@@ -2012,14 +2248,34 @@ function inkOn(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#0b1020' : '#ffffff';
 }
 
-function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = false, pixelRatio = 1, theme = 'light', title = '', nowHour = null, emptyMessage }) {
+function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = false, pixelRatio = 1, theme = 'light', title = '', nowHour = null, hours = null, notes = [], emptyMessage }) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const colors = plotThemes[theme] || plotThemes.light;
   const family = 'system-ui, -apple-system, sans-serif';
 
+  // Lines of small print under the chart, wrapped to the image
+  const noteFont = `500 12px ${family}`;
+  ctx.font = noteFont;
+  const noteLines = notes.flatMap(note => {
+    const lines = [""];
+    note.split(" ").forEach(word => {
+      const longer = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
+      if (lines.at(-1) && ctx.measureText(longer).width > width - 24) lines.push(word);
+      else lines[lines.length - 1] = longer;
+    });
+    return lines;
+  });
+  const notesHeight = noteLines.length ? noteLines.length * 18 + 12 : 0;
+  const drawNotes = top => {
+    ctx.fillStyle = colors.text;
+    ctx.font = noteFont;
+    ctx.textAlign = 'left';
+    noteLines.forEach((line, i) => ctx.fillText(line, 12, top + 14 + i * 18));
+  };
+
   if (!courts.length) {
-    const height = 120;
+    const chartHeight = 120, height = chartHeight + notesHeight;
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     canvas.style.width = `${width}px`;
@@ -2030,7 +2286,14 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
     ctx.fillStyle = colors.muted;
     ctx.font = `600 14px ${family}`;
     ctx.textAlign = 'center';
-    ctx.fillText(emptyMessage || (state.hidden.size ? 'No bookings at the selected parks' : 'No bookings on this date'), width / 2, height / 2 + 5, width - 20);
+    ctx.fillText(emptyMessage || (state.hidden.size ? 'No bookings at the selected parks' : 'No bookings on this date'), width / 2, chartHeight / 2 + 15, width - 20);
+    if (title) {
+      ctx.fillStyle = colors.text;
+      ctx.font = `700 15px ${family}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(title, 12, 24);
+    }
+    drawNotes(chartHeight);
     return;
   }
 
@@ -2072,7 +2335,7 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
     rowHeight = Math.max(minRowHeight, Math.min(maxRowHeight, fit));
   }
   const plotBottom = padding.top + courts.length * rowHeight;
-  const height = plotBottom + padding.bottom + legendHeight;
+  const height = plotBottom + padding.bottom + legendHeight + notesHeight;
 
   // Resizing the canvas resets the context state
   canvas.width = Math.round(width * pixelRatio);
@@ -2090,7 +2353,7 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
     ctx.fillText(title, legendLeft, 24);
   }
 
-  // Zoom to the booked hours (plus "now"), at least 10 hours wide, within 6 AM to 11 PM
+  // The hours in the title when they are set; else zoom to the booked hours (plus "now"), at least 10 hours wide, within 6 AM to 11 PM
   const clampHour = hour => Math.max(6, Math.min(23, hour));
   const marks = courts.flatMap(court => court.timeRanges.flatMap(range => [range.startTime, range.endTime]));
   if (nowHour !== null && nowHour >= 6 && nowHour <= 23) marks.push(nowHour);
@@ -2098,6 +2361,7 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
   let endHour = marks.length ? clampHour(Math.ceil(Math.max(...marks) + 0.25)) : 23;
   if (endHour - startHour < 10) startHour = Math.max(6, endHour - 10);
   if (endHour - startHour < 10) endHour = startHour + 10;
+  if (hours) [startHour, endHour] = hours;
   const hourWidth = (plotRight - padding.left) / (endHour - startHour);
   const xFor = hour => padding.left + (hour - startHour) * hourWidth;
 
@@ -2183,7 +2447,7 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
       // Print the hours inside the bar when they fit
-      const text = `${shortHour(range.startTime)}–${shortHour(range.endTime)}`;
+      const text = range.startTime < startHour ? `until ${shortHour(range.endTime)}` : `${shortHour(range.startTime)}–${shortHour(range.endTime)}`;
       ctx.font = `700 ${compact ? 11 : 12}px ${family}`;
       if (ctx.measureText(text).width + 10 <= barWidth) {
         ctx.fillStyle = inkOn(fill);
@@ -2191,6 +2455,12 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
         ctx.fillText(text, startX + barWidth / 2, y + 4);
       }
     });
+    if (court.unread) { // a time that can't be read is printed as typed
+      ctx.fillStyle = colors.text;
+      ctx.font = labelFont;
+      ctx.textAlign = 'left';
+      ctx.fillText(court.unread, padding.left + 6, y + 4, plotRight - padding.left - 12);
+    }
   });
 
   // "Now" line
@@ -2223,6 +2493,7 @@ function drawSchedulePlot(canvas, courts, { width, fitHeight = null, compact = f
     ctx.fillStyle = colors.text;
     ctx.fillText(label, x + (color ? 15 : 0), y + 9);
   });
+  drawNotes(plotBottom + padding.bottom + legendHeight);
 }
 
 // ---------- Clipboard and toast ----------
@@ -2308,8 +2579,6 @@ function renderStatus() {
 
 // ---------- Wiring (runs once) ----------
 
-renderSwitches();
-
 document.addEventListener("click", event => {
   const hit = selector => event.target.closest(selector);
   let el;
@@ -2329,9 +2598,10 @@ document.addEventListener("click", event => {
     renderSwitches();
     return renderDay();
   }
-  if ((el = hit("[data-span]"))) { span = el.dataset.span; pressOne("data-span", span); return renderDay(); }
+  if ((el = hit("[data-span]"))) { spanChoice = el.dataset.span; return renderDay(); }
   if ((el = hit("[data-date]"))) {
     state.date = el.dataset.date;
+    linkedDate = "";
     pressOne("data-date", state.date);
     renderDay();
     // If scrolled down, go back up so the new day starts at its first park
@@ -2339,7 +2609,7 @@ document.addEventListener("click", event => {
     if (window.scrollY > top) window.scrollTo({ top });
     return;
   }
-  if ((el = hit("[data-city]"))) { document.getElementById("city-dialog").close(); return switchCity(el.dataset.city); }
+  if ((el = hit("[data-city]"))) { document.getElementById("city-dialog").close(); linkedDate = ""; switchCity(el.dataset.city); return syncAddress(); }
   if ((el = hit("button[data-theme-pref]"))) {
     try { localStorage.setItem("theme", el.dataset.themePref); } catch (e) { /* not critical */ }
     return applyTheme(el.dataset.themePref);
@@ -2358,6 +2628,13 @@ document.getElementById("park-chips").addEventListener("change", event => {
   if (event.target.checked) hidden.delete(event.target.value); else hidden.add(event.target.value);
   setHidden(hidden);
 });
+["free-from", "free-to"].forEach(id => document.getElementById(id).addEventListener("change", () => {
+  let from = Number(document.getElementById("free-from").value), to = Number(document.getElementById("free-to").value);
+  // Keep the end after the start by moving the other one
+  if (to <= from) { if (id === "free-from") to = Math.min(22, from + 1); else from = Math.max(6, to - 1); }
+  freeChoice = { from, to };
+  renderDay();
+}));
 document.getElementById("show-all").addEventListener("click", () => setHidden([]));
 document.getElementById("update-status").addEventListener("click", refresh);
 document.getElementById("options-button").addEventListener("click", () => openDialog("options-dialog"));
@@ -2410,7 +2687,7 @@ setInterval(() => {
   renderStatus();
 }, 60000);
 
-function switchCity(key, forceRefresh = false) {
+function switchCity(key, forceRefresh = false, remember = true) {
   const config = cities[key];
   if (config === city) return;
   const date = state?.date;
@@ -2418,7 +2695,7 @@ function switchCity(key, forceRefresh = false) {
   if (!cityStates.has(key)) cityStates.set(key, makeCityState(config));
   state = cityStates.get(key);
   if (date) state.date = date; // stay on the same day when the new city has it
-  storageSet(CITY_KEY, key);
+  if (remember) storageSet(CITY_KEY, key);
 
   document.getElementById("city-name").textContent = city.name;
   document.getElementById("city-button").setAttribute("aria-label", `${city.name}, change city`);
@@ -2429,8 +2706,10 @@ function switchCity(key, forceRefresh = false) {
   if (forceRefresh || !state.updatedAt || state.offline || Date.now() - state.updatedAt > 5 * 60000) refresh();
 }
 
+const linkedCity = openLink();
+renderSwitches();
 const preferredCity = storageGet(CITY_KEY);
-switchCity(Object.hasOwn(cities, preferredCity) ? preferredCity : "sunnyvale", true);
+switchCity(linkedCity || (Object.hasOwn(cities, preferredCity) ? preferredCity : "sunnyvale"), true, !linkedCity);
 
 // Holding the title opens the private stats page
 (() => {
