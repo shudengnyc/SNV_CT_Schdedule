@@ -27,24 +27,24 @@ const html = fs.readFileSync("index.html", "utf8");
 const pick = (re) => { const m = html.match(re); if (!m) throw new Error(`index.html: missing ${re}`); return m[0]; };
 const fnNames = ["processCourt", "cleanSingleTime", "format24to12Hour", "processTimeRange", "processTime",
   "parseTimeToHours", "extractTimeRanges", "normalizeDay", "normalizeLocationName", "excelSerialToDate",
-  "normalizeDateCell", "normalizeRawTimeValue", "fixYear", "parseSheetRows"];
+  "normalizeDateCell", "normalizeRawTimeValue", "fixYear", "parseSheetRows", "parseCsv", "sheetCells"];
 const src = [
   pick(/const spreadsheetId = .*;/),
   pick(/const courtSheetTabs = \[[\s\S]*?\];/),
+  pick(/const courtSheetGids = \{[\s\S]*?\};/),
+  pick(/const sheetCsvUrl = [\s\S]*?;/),
   pick(/const expectedDays = .*;/),
   ...fnNames.map(n => pick(new RegExp(`^function ${n}\\([\\s\\S]*?^}`, "m")))
-].join("\n") + "\n({ spreadsheetId, courtSheetTabs, parseSheetRows, extractTimeRanges });";
+].join("\n") + "\n({ courtSheetTabs, sheetCsvUrl, parseSheetRows, extractTimeRanges, parseCsv, sheetCells });";
 const app = vm.runInNewContext(src, { console });
 
 // ---- fetch every tab ----
 async function fetchTab(sheet) {
-  const url = `https://docs.google.com/spreadsheets/d/${app.spreadsheetId}/gviz/tq?sheet=${encodeURIComponent(sheet)}&range=A:E&tqx=out:json`;
   for (let attempt = 1; ; attempt++) {
     try {
-      const text = await (await fetch(url)).text();
-      const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-      if (json.status !== "ok") throw new Error(json.status);
-      return json.table.rows || [];
+      const res = await fetch(app.sheetCsvUrl(sheet), { signal: AbortSignal.timeout(20000) });
+      if (!res.ok || !/text\/csv/i.test(res.headers.get("content-type") || "")) throw new Error(`HTTP ${res.status}, no CSV`);
+      return app.sheetCells(app.parseCsv(await res.text()));
     } catch (err) {
       if (attempt >= 3) throw new Error(`${sheet}: ${err.message}`);
       await new Promise(r => setTimeout(r, 3000 * attempt));
