@@ -612,6 +612,10 @@ function processTimeRange(timeRange, contextPeriod = null) {
     }
     
     // Only adjust if the range is clearly invalid (> 12 hours)
+    // "9-9:30pm" is half an hour, not half a day
+    if (rangeLength === 12 && +endMinutes > +startMinutes && !hasStartExplicitPeriod && !startContextPeriod) {
+      return { result: `${startHour}:${startMinutes}${endTimePeriod}-${endTime}`, period: endTimePeriod };
+    }
     if (rangeLength > 12) {
       // FIX (shared with 找场, 2026-10-09): before giving up and truncating, reconsider a *guessed*
       // start period. "8:30-11:30am" guesses 8:30PM (8 is usually an evening lesson, which is right
@@ -663,6 +667,10 @@ function processTime(timeStr, contextPeriod = null, previousHour = 0) {
     .replace(/(\d)[;.](\d\d)(?!\d)/g, '$1:$2')            // "6.30" and "1;30" mean 6:30 and 1:30
     .replace(/(\d\s*(?:[ap]\.?m?\.?)?)\s*(?:\bto\b|\btill?\b|\buntil\b|~)\s*(?=\d)/gi, '$1-') // "6 to 8"
     .replace(/\s*-\s*/g, '-')                              // "4 - 5"
+    .replace(/(^|[^\d:])(\d{1,4})((?::\d\d)?\s*(?:[ap]\.?m?\.?)?-)(\d{1,4})(?!\d)/gi, (all, before, from, mid, to) => { // "1230-230pm"
+      const colon = time => time.length < 3 ? time : time.replace(/^(1[0-2]|[1-9])([0-5]\d)$/, '$1:$2');
+      return [from, to].some(time => time.length > 2 && colon(time) === time) ? all : before + colon(from) + mid + colon(to);
+    })
     .replace(/\s*(?:\band\b|\+)\s*(?=\d[\d:]*\s*(?:[ap]\.?m?\.?)?-)/gi, ', ') // "6-8 and 3-4", but not "courts 1 and 2"
     .replace(/^\s*(?:courts?|ct)\.?\s*\d+\s*:\s*/i, '')     // "Court 2: 4-6pm"
     .replace(/(\d)\s+([ap]\.?m\.?)(?![a-z])/gi, '$1$2');    // "7:30 pm"
