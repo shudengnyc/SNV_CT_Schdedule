@@ -274,7 +274,7 @@
         <button type="button" data-view="table">Text</button>
         <button type="button" data-view="plot">Chart</button>
       </div>
-      <div class="seg" role="group" aria-label="Hours">
+      <div id="hours-switch" class="seg" role="group" aria-label="Hours">
         <button type="button" data-span="evening">3–10 PM</button>
         <button type="button" data-span="all">All day</button>
       </div>
@@ -351,8 +351,24 @@ const courtSheetTabs = [
   "Fairwood Park",
   "Seven Seas"
 ];
-const gvizSheetUrl = (sheetName, callbackName) =>
-  `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&range=A:E&tqx=out:json;responseHandler:${callbackName}`;
+// Each tab's permanent id. Asking by name is unsafe: for a renamed tab Google answers with another park's data
+const courtSheetGids = {
+  "  Fremont High School": 0,
+  "Sunnyvale Middle School (Mango)": 377964083,
+  "Serra Park": 507680901,
+  "Ortega Park": 1205469322,
+  "Ponderosa Park": 1684496093,
+  "Washington Park": 1142405317,
+  "Braly Park": 387222631,
+  "Encinal Park": 1847099568,
+  "Orchard Gardens": 447685095,
+  "Columbia Park": 577575228,
+  "Lakewood Park": 375641675,
+  "Fairwood Park": 972547779,
+  "Seven Seas": 1660808941
+};
+const sheetCsvUrl = sheetName =>
+  `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv&gid=${courtSheetGids[sheetName]}`;
 
 // Helper function to process court numbers
 function processCourt(courtValue) {
@@ -589,6 +605,12 @@ function processTimeRange(timeRange, contextPeriod = null) {
     if (rangeLength < 0) rangeLength += 24;
     
     
+    // "8-11" with no AM/PM guesses 8-11 PM, but courts close at 10 PM: it is the morning
+    if (!contextPeriod && !hasStartExplicitPeriod && !hasEndExplicitPeriod && startTimePeriod === 'PM' && endTimePeriod === 'PM'
+        && startHour24 >= 19 && startHour24 < endHour24 && endHour24 + parseInt(endMinutes) / 60 > 22) {
+      return { result: `${startHour}:${startMinutes}AM-${endHour}:${endMinutes}AM`, period: 'AM' };
+    }
+    
     // Only adjust if the range is clearly invalid (> 12 hours)
     if (rangeLength > 12) {
       // FIX (shared with 找场, 2026-10-09): before giving up and truncating, reconsider a *guessed*
@@ -632,13 +654,17 @@ function processTimeRange(timeRange, contextPeriod = null) {
 }
 
 // Main time processing function for multiple time ranges
-function processTime(timeStr) {
+// contextPeriod and previousHour carry on from an earlier part of the same cell
+function processTime(timeStr, contextPeriod = null, previousHour = 0) {
   if (!timeStr) return '';
   
   // The sheet is typed by hand. Tidy the usual variants so no booking is silently dropped.
   timeStr = timeStr
     .replace(/(\d)[;.](\d\d)(?!\d)/g, '$1:$2')            // "6.30" and "1;30" mean 6:30 and 1:30
+    .replace(/(\d\s*(?:[ap]\.?m?\.?)?)\s*(?:\bto\b|\btill?\b|\buntil\b|~)\s*(?=\d)/gi, '$1-') // "6 to 8"
     .replace(/\s*-\s*/g, '-')                              // "4 - 5"
+    .replace(/\s*(?:\band\b|\+)\s*(?=\d[\d:]*\s*(?:[ap]\.?m?\.?)?-)/gi, ', ') // "6-8 and 3-4", but not "courts 1 and 2"
+    .replace(/^\s*(?:courts?|ct)\.?\s*\d+\s*:\s*/i, '')     // "Court 2: 4-6pm"
     .replace(/(\d)\s+([ap]\.?m\.?)(?![a-z])/gi, '$1$2');    // "7:30 pm"
 
   // Ranges are separated by commas, semicolons, "&", "/", or just a space before the next range
@@ -648,12 +674,15 @@ function processTime(timeStr) {
   
   // Process each time range independently first to check for explicit periods
   const processedRanges = [];
-  let contextPeriod = null;
   
   for (const range of timeRanges) {
     // Check if this range has explicit AM/PM - if so, don't use context
     const hasExplicitPeriod = /[AP]M?\b/i.test(range);
-    const useContext = !hasExplicitPeriod ? contextPeriod : null;
+    let useContext = !hasExplicitPeriod ? contextPeriod : null;
+    // After a morning range, "3-5" is the afternoon: nobody books 3 AM, and times run forward
+    const startHour = parseInt(range.replace(/^\D+/, ''), 10);
+    if (useContext === 'AM' && (startHour <= 6 || startHour === 12 || startHour < previousHour)) useContext = null;
+    previousHour = startHour;
     
     
     const processed = processTimeRange(range.trim(), useContext);
@@ -674,8 +703,13 @@ function processTime(timeStr) {
           contextPeriod = processed.period;
         }
       }
+    } else {
+      processedRanges.push(range.trim()); // keep the part that can't be read, as typed
     }
   }
+  
+  // Nothing readable: the caller shows the whole cell as typed
+  if (!processedRanges.some(range => /\d:\d\d[AP]M/.test(range))) return '';
   
   // Join back with commas
   return processedRanges.join(', ');
@@ -745,18 +779,14 @@ function extractTimeRanges(timeStr) {
   return ranges;
 }
 
+// "Monday", "Mon", "Thurs", "Wensday"
 function normalizeDay(dayValue) {
-  const day = (dayValue || "").toString().trim().toLowerCase();
+  const day = (dayValue || "").toString().trim().toLowerCase().split(/[^a-z]/)[0];
   const dayMap = {
-    sunday: "Sunday",
-    monday: "Monday",
-    tuesday: "Tuesday",
-    wednesday: "Wednesday",
-    thursday: "Thursday",
-    friday: "Friday",
-    saturday: "Saturday"
+    sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", wen: "Wednesday",
+    thu: "Thursday", fri: "Friday", sat: "Saturday"
   };
-  return dayMap[day] || "";
+  return day.length <= 5 || day.endsWith("day") ? dayMap[day.slice(0, 3)] || "" : ""; // not "Sunnyvale ..."
 }
 
 function normalizeLocationName(sheetName) {
@@ -905,39 +935,46 @@ function normalizeRawTimeValue(timeValue) {
     .trim();
 }
 
-function fetchSheetRowsViaGviz(sheetName) {
-  return new Promise((resolve, reject) => {
-    const callbackName = `__gviz_cb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-    const script = document.createElement("script");
-    const cleanup = () => {
-      clearTimeout(timer);
-      delete window[callbackName];
-      if (script.parentNode) script.parentNode.removeChild(script);
-    };
-    // A sheet that never answers must not leave the whole schedule loading
-    const timer = setTimeout(() => {
-      cleanup();
-      window[callbackName] = () => delete window[callbackName]; // a late answer is ignored
-      reject(new Error(`Timed out loading ${sheetName}`));
-    }, 12000);
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') { field += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+    else if (c !== "\r") field += c;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
 
-    window[callbackName] = (response) => {
-      cleanup();
-      if (!response || response.status !== "ok" || !response.table) {
-        reject(new Error(`GViz response invalid for ${sheetName}`));
-        return;
-      }
-      resolve(response.table.rows || []);
-    };
+// Day, date, time, courts, team. Ponderosa's sheet keeps the last two in columns G and H
+function sheetCells(rows) {
+  const find = (row, name) => row.findIndex(cell => name.test(cell));
+  const header = rows.find(row => find(row, /^\s*court numbers?\s*$/i) > 2) || [];
+  const court = find(header, /^\s*court numbers?\s*$/i), team = find(header, /^\s*team\s*\/\s*event\s*$/i);
+  return rows.map(row => ({ c: [0, 1, 2, court > 2 ? court : 3, team > 2 ? team : 4].map(i => ({ v: row[i] ?? "" })) }));
+}
 
-    script.onerror = () => {
-      cleanup();
-      reject(new Error(`Failed to load GViz sheet ${sheetName}`));
-    };
-
-    script.src = gvizSheetUrl(sheetName, callbackName);
-    document.head.appendChild(script);
-  });
+// The CSV export has every cell as it reads in the sheet. (The GViz API blanks text in a mostly-number
+// column, so courts typed "1,2,3" came back empty.)
+async function fetchSheetRows(sheetName) {
+  const controller = new AbortController();
+  // A sheet that never answers must not leave the whole schedule loading
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(sheetCsvUrl(sheetName), { cache: "no-store", signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status} for ${sheetName.trim()}`);
+    if (!/text\/csv/i.test(response.headers.get("content-type") || "")) throw new Error(`No CSV for ${sheetName.trim()}`);
+    return sheetCells(parseCsv(await response.text()));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const expectedDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -1096,67 +1133,122 @@ function fixYear(dateStr) {
   return Math.abs(year - thisYear) > 1 ? `${month}/${day}/${thisYear}` : dateStr;
 }
 
-// Turn one sheet's GViz rows into schedule rows (one per court)
-function parseSheetRows(sheetName, rows) {
+// Turn one sheet's rows into schedule rows (one per court). Adds to `posted` every date the sheet has
+// a row for, booked or not: without one, nobody has filled in that day yet.
+// scripts/snapshot.mjs in the deployment repo runs this function on its own, so helpers stay inside.
+function parseSheetRows(sheetName, rows, posted = new Set()) {
   const out = [];
   if (!Array.isArray(rows)) return out;
   const location = normalizeLocationName(sheetName);
-  let lastDay = "";
-  let lastDate = null;
 
-  rows.forEach(row => {
+  const toDate = dateStr => { const [m, d, y] = dateStr.split("/").map(Number); return new Date(y, m - 1, d); };
+  const toStr = date => `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+  const dayOf = dateStr => expectedDays[toDate(dateStr).getDay()];
+  const isReal = dateStr => toStr(toDate(dateStr)) === dateStr;
+  // The first `day` on or after a date (step 1), or on or before it (step -1)
+  const nearestDay = (dateStr, day, step) => {
+    const date = toDate(dateStr);
+    while (expectedDays[date.getDay()] !== day) date.setDate(date.getDate() + step);
+    return toStr(date);
+  };
+  // What the rows above and below say the date is. A Monday starts a new week, so it belongs with the row below
+  const fromNeighbours = (day, before, after) => {
+    const dates = [before && nearestDay(before, day, 1), after && nearestDay(after, day, -1)];
+    return (day === "Monday" ? dates.reverse() : dates).filter(Boolean);
+  };
+  // Same month/day but for one digit typed wrong, missing or extra
+  const oneSlip = (a, b) => {
+    a = a.replace(/\/\d+$/, ""); b = b.replace(/\/\d+$/, "");
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(a.length >= b.length ? i + 1 : i) === b.slice(b.length >= a.length ? i + 1 : i);
+  };
+  const typedDate = row => {
+    const value = row?.c?.[1]?.v ?? row?.c?.[1]?.f ?? "";
+    const date = normalizeDateCell(value);
+    return { blank: value === "" || !String(value).trim(), ongoing: /^\s*ongoing\s*$/i.test(value), str: date ? fixYear(date.dateStr) : "" };
+  };
+  // Dates are retyped every week and the weekday column is not, so a date that falls on another weekday
+  // is a typo. Correct it only when the rows around it or the year explain it; otherwise leave it as typed.
+  const correctDate = (typed, day, before, after) => {
+    if (!day || (isReal(typed) && dayOf(typed) === day)) return typed;
+    // "1/4" typed in December is stored as last January
+    const [m, d, y] = typed.split("/").map(Number);
+    const away = date => Math.abs(toDate(date) - new Date());
+    const otherYear = [y - 1, y + 1].map(year => `${m}/${d}/${year}`)
+      .find(date => isReal(date) && dayOf(date) === day && away(date) < away(typed));
+    if (otherYear) return otherYear;
+    // It fills the gap between its neighbours exactly: the weekday is the typo
+    const daysAfter = (a, b) => Math.round((toDate(b) - toDate(a)) / 86400000);
+    if (before && after && daysAfter(before, typed) === 1 && daysAfter(typed, after) === 1) return typed;
+    return fromNeighbours(day, before, after).find(date => oneSlip(typed, date)) || typed;
+  };
+  // "3 / 3-4 / 3" on three lines beside three lines of times: each line has its own court
+  const pairUp = (time, court, who) => {
+    const split = (text, by) => String(text).split(by).map(part => part.trim()).filter(Boolean);
+    const lines = split(time, /\n/), courtLines = split(court, /\n/);
+    // Only when every line stands on its own: a note or a wrapped line would lose a court
+    const range = /\d[\d:;.]*\s*(?:[ap]\.?m?\.?)?\s*(?:[-\u2013\u2014~]|to)\s*\d/i;
+    const paired = (times, courts) => times.length > 1 && times.length === courts.length
+      && times.every(part => range.test(part) && !/^[-,]|[-,]$/.test(part)) && courts.every(part => /\d/.test(part) && !/[-,&]$/.test(part));
+    if (paired(lines, courtLines)) return lines.map((line, i) => [line, courtLines[i]]);
+    // "9-11am; 12-5pm /9am-12" on "2/4" for "JD/Renato"
+    const times = split(time, "/"), courts = split(court, "/");
+    if (paired(times, courts) && split(who, "/").length === times.length) return times.map((part, i) => [part, courts[i]]);
+    return [[time, court]];
+  };
+
+  let last = "", lastTyped = ""; // the date of the row above, corrected and as typed
+  rows.forEach((row, index) => {
     if (!row || !Array.isArray(row.c)) return;
     const cells = row.c;
 
-    const dayCandidate = cells[0]?.v ?? cells[0]?.f ?? "";
-    const dateCandidate = cells[1]?.v ?? cells[1]?.f ?? null;
+    const day = normalizeDay(cells[0]?.v ?? cells[0]?.f ?? "");
+    const typed = typedDate(row);
+    const after = typed.ongoing ? "" : rows.slice(index + 1).map(typedDate).find(next => next.str && isReal(next.str))?.str;
+    let date = "";
+    if (typed.str) {
+      // The same date typed again for a second booking that day
+      date = !day && last && typed.str === lastTyped ? last : correctDate(typed.str, day, last, after);
+      if (!isReal(date)) date = "";
+    }
+    if (!date && !typed.ongoing) date = day ? fromNeighbours(day, last, after)[0] || "" : last; // no date
+    if (typed.str) lastTyped = typed.str;
+    last = date;
+    if (!date) return;
+    if (typed.str) posted.add(date);
+
     // Sheets can turn a typed "4-5" into a date; the shown text is what was typed
     const timeValue = /^Date\(/.test(cells[2]?.v) ? null : cells[2]?.v;
     const timeCandidate = timeValue ?? cells[2]?.f ?? "";
     const courtCandidate = cells[3]?.f ?? cells[3]?.v ?? "";
 
-    const dayCell = (dayCandidate || "").toString().trim();
-    const day = normalizeDay(dayCell || lastDay);
-    if (dayCell) lastDay = dayCell;
-    if (!day || !expectedDays.includes(day)) return;
+    let period = null, hour = 0; // "6-9pm" on one line, "9-10" on the next
+    pairUp(timeCandidate, courtCandidate, cells[4]?.v ?? "").forEach(([timeCell, courtCell]) => {
+      const rawTime = normalizeRawTimeValue(timeCell);
+      if (!rawTime || /^\d{4,}(\.\d+)?$/.test(rawTime)) return;
+      // A time that can't be read is shown as typed: dropping it would make the court look free
+      const normalizedTime = processTime(rawTime, period, hour) || (/\d/.test(rawTime) ? rawTime : "");
+      if (!normalizedTime) return;
+      const previous = [...normalizedTime.matchAll(/(\d+):\d\d([AP]M)-/g)].at(-1);
+      if (previous) { hour = parseInt(previous[1], 10); period = previous[2]; }
 
-    const dateCell = (dateCandidate !== null && dateCandidate !== "") ? dateCandidate : lastDate;
-    if (dateCandidate !== null && dateCandidate !== "") lastDate = dateCandidate;
-    const normalizedDate = normalizeDateCell(dateCell);
-    if (!normalizedDate) return;
-
-    const rawTime = normalizeRawTimeValue(timeCandidate);
-    if (!rawTime) return;
-    if (/^\d{4,}(\.\d+)?$/.test(rawTime)) return;
-
-    let rawCourt = courtCandidate;
-    if (rawCourt === "" || rawCourt === null || rawCourt === undefined) {
-      rawCourt = "N/A";
-    }
-
-    // A time that can't be read is shown as typed: dropping it would make the court look free
-    const normalizedTime = processTime(rawTime) || (/\d/.test(rawTime) ? rawTime : "");
-    if (!normalizedTime) return;
-
-    processCourt(rawCourt).forEach(court => {
-      out.push({
-        Day: day,
-        Date: fixYear(normalizedDate.dateStr),
-        RawTime: rawTime,
-        Time: normalizedTime,
-        RawCourt: (rawCourt ?? "").toString(),
-        Court: court,
-        Location: location
+      const rawCourt = String(courtCell).trim() || "N/A";
+      processCourt(rawCourt).forEach(court => {
+        out.push({
+          Day: dayOf(date),
+          Date: date,
+          RawTime: rawTime,
+          Time: normalizedTime,
+          RawCourt: rawCourt,
+          Court: court,
+          Location: location
+        });
       });
     });
   });
   return out;
-}
-
-// Dates a sheet has a row for, booked or not. Without one, nobody has filled in that day yet
-function postedDates(rows) {
-  const dates = (rows || []).map(row => normalizeDateCell(row?.c?.[1]?.v ?? row?.c?.[1]?.f ?? null));
-  return [...new Set(dates.filter(Boolean).map(date => fixYear(date.dateStr)))];
 }
 
 function sortRows(rows) {
@@ -1174,7 +1266,7 @@ function sortRows(rows) {
 async function fetchSunnyvaleSchedule() {
   // Fetch all sheets in parallel; order is restored by sorting later
   const results = await Promise.allSettled(
-    courtSheetTabs.map(sheetName => fetchSheetRowsViaGviz(sheetName))
+    courtSheetTabs.map(sheetName => fetchSheetRows(sheetName))
   );
   const rows = [];
   const posted = {};
@@ -1183,13 +1275,14 @@ async function fetchSunnyvaleSchedule() {
   results.forEach((result, i) => {
     const sheetName = courtSheetTabs[i];
     if (result.status !== "fulfilled") {
-      console.warn(`Failed to fetch sheet "${sheetName}" via GViz:`, result.reason);
+      console.warn(`Failed to fetch sheet "${sheetName}":`, result.reason);
       failed.push(normalizeLocationName(sheetName));
       if (!firstError) firstError = result.reason?.message || "";
       return;
     }
-    rows.push(...parseSheetRows(sheetName, result.value));
-    posted[normalizeLocationName(sheetName)] = postedDates(result.value);
+    const dates = new Set();
+    rows.push(...parseSheetRows(sheetName, result.value, dates));
+    posted[normalizeLocationName(sheetName)] = [...dates];
   });
 
   // Drop exact duplicates (same day/date/location/court/time)
@@ -1355,7 +1448,8 @@ async function refresh() {
 
 // ---------- One day, park by park ----------
 
-let span = "evening"; // always opens on 3–10 PM
+let span = "evening"; // the chart always opens on 3–10 PM
+const shownSpan = () => view === "plot" ? span : "all"; // the text list always covers the whole day
 let shareAs = "text";
 let shareSpan = "evening";
 let shareBlob = null;
@@ -1560,7 +1654,7 @@ function renderDay() {
   const container = document.getElementById("schedule");
   const date = state.date;
   if (!state.rows.length || !date) return;
-  const chart = view === "plot";
+  const chart = view === "plot", hours = shownSpan();
   const parks = dayParks(date);
   const nowHour = isToday(date) ? pacificNow().hour : null;
   const scale = chart ? chartScale(parks) : null;
@@ -1568,12 +1662,12 @@ function renderDay() {
 
   let anyShared = false;
   const { none, some } = words();
-  const items = parks.map(park => ({ park, courts: shownCourts(park, span) }));
+  const items = parks.map(park => ({ park, courts: shownCourts(park, hours) }));
   const fullHtml = ({ park, courts }) => {
     if (courts.some(court => court.label.shared)) anyShared = true;
     const body = courts.length ? (chart ? chartHtml(courts, scale, nowHour) : textHtml(courts, nowHour))
       : park.missing ? `<p class="park-none is-past">${park.missing}</p>`
-      : `<p class="park-none free">${none} ${spanLabel(span)}</p>`;
+      : `<p class="park-none free">${none} ${spanLabel(hours)}</p>`;
     // Today, once everything at a park has finished, its name steps back too
     const done = courts.length > 0 && courts.every(court => court.slots.every(slot => slotClass(slot, nowHour) === "is-past"));
     return `<article class="park${done ? " is-done" : ""}" aria-label="${escapeHtml(park.location)}"><div class="park-head">${parkHeadHtml(park.location)}</div>${body}</article>`;
@@ -1679,6 +1773,12 @@ function renderSchedule() {
   renderDates(datesShownFor === city.cacheKey && !newDay);
   datesShownFor = city.cacheKey;
   renderDay();
+}
+
+function renderSwitches() {
+  pressOne("data-view", view);
+  pressOne("data-span", span);
+  document.getElementById("hours-switch").hidden = view !== "plot";
 }
 
 function pressOne(attribute, value) {
@@ -2200,8 +2300,7 @@ function renderStatus() {
 
 // ---------- Wiring (runs once) ----------
 
-pressOne("data-view", view);
-pressOne("data-span", span);
+renderSwitches();
 
 document.addEventListener("click", event => {
   const hit = selector => event.target.closest(selector);
@@ -2219,7 +2318,7 @@ document.addEventListener("click", event => {
   if ((el = hit("[data-view]"))) {
     view = el.dataset.view;
     storageSet(VIEW_KEY, view);
-    pressOne("data-view", view);
+    renderSwitches();
     return renderDay();
   }
   if ((el = hit("[data-span]"))) { span = el.dataset.span; pressOne("data-span", span); return renderDay(); }
@@ -2255,7 +2354,7 @@ document.getElementById("show-all").addEventListener("click", () => setHidden([]
 document.getElementById("update-status").addEventListener("click", refresh);
 document.getElementById("options-button").addEventListener("click", () => openDialog("options-dialog"));
 document.getElementById("share-button").addEventListener("click", () => {
-  shareSpan = span;
+  shareSpan = shownSpan();
   renderShare();
   openDialog("share-dialog");
 });
