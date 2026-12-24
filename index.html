@@ -403,7 +403,7 @@ function processCourt(courtValue) {
   const cleaned = raw
     .toLowerCase()
     .replace(/\b(courts?|ct\.?)\b/g, "")
-    .replace(/\s*(?:[-\u2013\u2014~]|\b(?:to|thru|through)\b)\s*/g, "-") // "1 – 4", "1 to 4"
+    .replace(/(\d)\s*(?:[-\u2013\u2014~]|\b(?:to|thru|through)\b)\s*(?=\d)/g, "$1-") // "1 – 4", "1 to 4", not "2 - Renato"
     .replace(/[^\d,\-\/&\s]/g, " ");
 
   const tokens = cleaned.split(/[,/&\s]+/).map(t => t.trim()).filter(Boolean);
@@ -1268,7 +1268,7 @@ function parseSheetRows(sheetName, rows, posted = new Set(), noTime = []) {
       if (!rawTime && String(courtCell).trim() && team && !/^no\b/i.test(team)) processCourt(courtCell).forEach(court => noTime.push({ Date: date, Court: court }));
       if (!rawTime || /^\d{5,}(\.\d+)?$/.test(rawTime)) return;
       // A time that can't be read is shown as typed ("all day", "TBD"): dropping it would make the court look free
-      const nothing = /^(no|none|n\/?a|off|closed|cancel\w*|time)\b/i.test(rawTime) || !/[a-z\d]/i.test(rawTime);
+      const nothing = /^(no|none|n\/?a|off|closed|time|holiday|vacation|winter break|not available)\b|\bcancel/i.test(rawTime) || !/[a-z\d]/i.test(rawTime);
       const normalizedTime = processTime(rawTime, period, hour) || (nothing ? "" : rawTime);
       if (!normalizedTime) return;
       const previous = [...normalizedTime.matchAll(/(\d+):\d\d([AP]M)-/g)].at(-1);
