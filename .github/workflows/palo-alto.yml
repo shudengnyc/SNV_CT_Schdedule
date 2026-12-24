@@ -2,7 +2,9 @@ name: Refresh Palo Alto court availability
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    # GitHub skips most scheduled runs (about 4 of 24 got through), so ask four times an hour;
+    # a run that finds a snapshot younger than 40 minutes stops at once
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -21,14 +23,28 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - name: Is the last snapshot still fresh?
+        id: age
+        if: github.event_name == 'schedule'
+        run: |
+          git fetch --depth=1 origin refs/heads/palo-alto-data
+          fetched=$(git show FETCH_HEAD:palo-alto.json | jq -r .fetchedAt) || fetched=
+          age=$(( $(date +%s) - $(date -d "${fetched:-1970-01-01}" +%s) ))
+          echo "Snapshot is $((age / 60)) minutes old"
+          if [ "$age" -lt 2400 ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.age.outputs.fresh != 'true'
         with:
           node-version: 22
-      - run: npm install --no-save playwright@1.64.1
-      - run: npx playwright install --with-deps chromium
+      - if: steps.age.outputs.fresh != 'true'
+        run: npm install --no-save playwright@1.64.1
+      - if: steps.age.outputs.fresh != 'true'
+        run: npx playwright install --with-deps chromium
       - name: Fetch and validate seven days
+        if: steps.age.outputs.fresh != 'true'
         run: node scripts/check_palo_alto.cjs "$(TZ=America/Los_Angeles date +%F)" "$RUNNER_TEMP/palo-alto.json"
       - name: Publish the validated snapshot
+        if: steps.age.outputs.fresh != 'true'
         run: |
           git fetch origin refs/heads/palo-alto-data:refs/remotes/origin/palo-alto-data
           git worktree add --detach "$RUNNER_TEMP/palo-alto-data" origin/palo-alto-data
