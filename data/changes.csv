@@ -1308,3 +1308,4 @@ snapshot_at,change,date,location,court,start,end,hours,same_day,days_ahead
 2026-12-24 11:29,added,2026-12-24,Fremont High School,Ct6,12:30,14:30,2.00,Y,0
 2026-12-24 16:05,added,2026-12-24,Encinal Park,Ct1,14:00,16:00,2.00,Y,0
 2026-12-24 16:05,removed,2026-12-24,Encinal Park,Ct1,16:00,21:00,5.00,Y,0
+2026-12-25 11:16,added,2026-12-25,Encinal Park,Ct1,14:00,17:00,3.00,Y,0
